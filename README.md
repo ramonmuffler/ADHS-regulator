@@ -15,7 +15,7 @@ Eine iPhone- und Android-App zur Alltagsorganisation. Sie hilft, Aufgaben festzu
 
 ## Projekt starten
 
-Voraussetzung ist Node.js 24 LTS und npm. Die genauen JavaScript-Abhängigkeiten stehen in `package-lock.json`.
+Voraussetzung ist Node.js 24 LTS und npm. Die genauen JavaScript-Abhängigkeiten stehen in `package-lock.json`. Expo SDK 58 unterstützt iOS ab 16.4 und Android ab Version 7. [Expo-Kompatibilität](https://docs.expo.dev/versions/latest/)
 
 ```bash
 git clone https://github.com/ramonmuffler/ADHS-regulator.git
