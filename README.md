@@ -42,20 +42,22 @@ npx eas-cli@latest build --platform android --profile pixel
 
 Beim ersten Build kannst du EAS den Android-Signaturschlüssel erzeugen lassen. Öffne nach dem Build den APK-Link auf dem Pixel, lade das APK herunter und öffne es. Android kann die Installation für die App abfragen, mit der du die Datei geöffnet hast. Alternativ installierst du das APK mit aktiviertem USB-Debugging über `adb install -r datei.apk`. Ein Google-Play-Entwicklerkonto ist für diesen Installationsweg nicht nötig. [EAS-interne Verteilung](https://docs.expo.dev/build/internal-distribution/)
 
-### Lokales APK für den Gerätetest
+### APK für den Gerätetest ohne Expo-Konto
 
-Mit Android SDK Platform 37.0, Build-Tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1, JDK 21 und gesetztem `ANDROID_HOME`:
+Der GitHub-Workflow **Native Testbuilds** kann in **Actions → Run workflow** gestartet werden. Er stellt das signierte ARM64-APK im Artefakt **ADHS-Regulator-Pixel** bereit. Entpacke den Download und öffne die APK-Datei auf dem Pixel. Der iPhone-Job baut für einen Simulator und legt einen Screenshot des Einstiegs ab.
 
-```powershell
+Für denselben Build lokal unter Linux brauchst du Android SDK Platform 37.0, Build-Tools 36.0.0 und 37.0.0, NDK 27.1.12297006, CMake 3.22.1, JDK 21 und ein gesetztes `ANDROID_HOME`.
+
+```bash
 npm ci
 npx expo prebuild --platform android --no-install
-Set-Location android
-.\gradlew.bat :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+cd android
+./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
 ```
 
-Das Ergebnis liegt unter `android/app/build/outputs/apk/release/app-release.apk`. Die Expo-Vorlage signiert diesen lokalen Testbuild mit dem Debug-Schlüssel. Er enthält das JavaScript-Bundle und startet eigenständig. Für Updates muss der Signaturschlüssel übereinstimmen. Plane beim Wechsel zwischen diesem APK und EAS eine Neuinstallation ein. Eine Deinstallation löscht den lokalen App-Speicher.
+Das Ergebnis liegt unter `android/app/build/outputs/apk/release/app-release.apk`. GitHub und der lokale Build nutzen den Debug-Schlüssel der Expo-Vorlage. Das APK enthält das JavaScript-Bundle und startet eigenständig. Für Updates muss der Signaturschlüssel übereinstimmen. Plane beim Wechsel zum EAS-APK eine Neuinstallation ein. Eine Deinstallation löscht den lokalen App-Speicher.
 
-Der GitHub-Workflow **Native Testbuilds** kann in **Actions → Run workflow** gestartet werden. Er stellt das gleichartig signierte ARM64-APK im Artefakt **ADHS-Regulator-Pixel** bereit. Entpacke den Download und öffne die APK-Datei auf dem Pixel. Der iPhone-Job baut für einen Simulator und legt einen Screenshot des Einstiegs ab.
+Auf Windows kannst du das APK über den GitHub-Workflow erzeugen. Beim nativen Windows-Build traten im getesteten OneDrive-Pfad Pfadlängen- und C++-Linkerfehler auf.
 
 ## iPhone über TestFlight installieren
 
