@@ -44,7 +44,7 @@ Beim ersten Build kannst du EAS den Android-Signaturschlüssel erzeugen lassen. 
 
 ### APK für den Gerätetest ohne Expo-Konto
 
-Der GitHub-Workflow **Native Testbuilds** kann in **Actions → Run workflow** gestartet werden. Er stellt das signierte ARM64-APK im Artefakt **ADHS-Regulator-Pixel** bereit. Entpacke den Download und öffne die APK-Datei auf dem Pixel. Der iPhone-Job baut für einen Simulator und legt einen Screenshot des Einstiegs ab.
+Der GitHub-Workflow **Native Testbuilds** kann in **Actions → Run workflow** gestartet werden. Er stellt im Artefakt **ADHS-Regulator-Pixel** ein signiertes APK für ARM64-Pixel und x86_64-Emulatoren bereit. Entpacke den Download und öffne die APK-Datei auf dem Pixel. Der iPhone-Job baut für einen Simulator und legt einen Screenshot des Einstiegs ab.
 
 Für denselben Build lokal unter Linux brauchst du Android SDK Platform 37.0, Build-Tools 36.0.0 und 37.0.0, NDK 27.1.12297006, CMake 3.22.1, JDK 21 und ein gesetztes `ANDROID_HOME`.
 
@@ -52,7 +52,7 @@ Für denselben Build lokal unter Linux brauchst du Android SDK Platform 37.0, Bu
 npm ci
 npx expo prebuild --platform android --no-install
 cd android
-./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
 ```
 
 Das Ergebnis liegt unter `android/app/build/outputs/apk/release/app-release.apk`. GitHub und der lokale Build nutzen den Debug-Schlüssel der Expo-Vorlage. Das APK enthält das JavaScript-Bundle und startet eigenständig. Für Updates muss der Signaturschlüssel übereinstimmen. Plane beim Wechsel zum EAS-APK eine Neuinstallation ein. Eine Deinstallation löscht den lokalen App-Speicher.
