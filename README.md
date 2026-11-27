@@ -55,6 +55,8 @@ Set-Location android
 
 Das Ergebnis liegt unter `android/app/build/outputs/apk/release/app-release.apk`. Die Expo-Vorlage signiert diesen lokalen Testbuild mit dem Debug-Schlüssel. Er enthält das JavaScript-Bundle und startet eigenständig. Für Updates muss der Signaturschlüssel übereinstimmen. Plane beim Wechsel zwischen diesem APK und EAS eine Neuinstallation ein. Eine Deinstallation löscht den lokalen App-Speicher.
 
+Der GitHub-Workflow **Native Testbuilds** kann in **Actions → Run workflow** gestartet werden. Er stellt das gleichartig signierte ARM64-APK im Artefakt **ADHS-Regulator-Pixel** bereit. Entpacke den Download und öffne die APK-Datei auf dem Pixel. Der iPhone-Job baut für einen Simulator und legt einen Screenshot des Einstiegs ab.
+
 ## iPhone über TestFlight installieren
 
 Voraussetzungen für die Person, die den Build hochlädt, sind ein Apple-Developer-Program-Konto und Zugriff auf App Store Connect. Lege dort einen App-Eintrag mit der Bundle-ID aus `app.json` an. Verwende dasselbe Expo-Projekt wie für Android.

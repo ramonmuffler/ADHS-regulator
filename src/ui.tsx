@@ -118,13 +118,16 @@ export function Field({ label, style, optional, ...props }: TextInputProps & { l
 }
 
 export function Toggle({ label, value, onChange, hint }: { label: string; value: boolean; onChange: (value: boolean) => void; hint?: string }) {
+  const webColors = Platform.OS === 'web' ? { activeThumbColor: colors.paper } : {};
   return <View style={styles.between}>
     <View style={styles.flex}>
       <Text variant="label">{label}</Text>
       {hint && <Text variant="small" tone="muted">{hint}</Text>}
     </View>
-    <Switch accessibilityLabel={label} accessibilityHint={hint} value={value} onValueChange={onChange}
-      trackColor={{ false: '#9A8EAA', true: colors.purple }} thumbColor={colors.paper} style={styles.switch} />
+    <View style={styles.switch}>
+      <Switch accessibilityLabel={label} accessibilityHint={hint} value={value} onValueChange={onChange} hitSlop={10}
+        trackColor={{ false: '#9A8EAA', true: colors.purple }} thumbColor={colors.paper} {...webColors} />
+    </View>
   </View>;
 }
 
@@ -215,7 +218,7 @@ export const styles = StyleSheet.create({
   checkDone: { backgroundColor: colors.purple, borderColor: colors.purple },
   symbol: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   progress: { height: 7, borderRadius: 8, overflow: 'hidden' },
-  switch: { minHeight: 48, minWidth: 48 },
+  switch: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   editorial: { fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', web: 'Georgia, serif' }), letterSpacing: -0.8 },
   caption: { letterSpacing: 1 },
   timer: { fontVariant: ['tabular-nums'], letterSpacing: -2, textAlign: 'center' },
