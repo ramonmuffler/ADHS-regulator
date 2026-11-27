@@ -1,0 +1,17 @@
+node_modules/
+.expo/
+.npm-cache/
+.android-build/
+dist/
+android/
+ios/
+.env*
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.apk
+*.ipa
+credentials.json
+*.log

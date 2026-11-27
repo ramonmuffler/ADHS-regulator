@@ -1,0 +1,16 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "pixel": {
+      "distribution": "internal",
+      "node": "24.16.0",
+      "android": { "buildType": "apk" }
+    },
+    "testflight": {
+      "distribution": "store",
+      "node": "24.16.0",
+      "autoIncrement": true
+    }
+  },
+  "submit": { "testflight": { "ios": {} } }
+}

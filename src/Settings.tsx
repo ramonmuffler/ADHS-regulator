@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { Linking, View } from 'react-native';
+import { useApp } from './context';
+import { exportData } from './export-data';
+import { DayPreferences, DifficultyChoices, DisplayPreferences, ReminderPreferences, SavedTimePair, TextChoices, goals } from './Preferences';
+import { Button, Card, Message, Screen, Section, Text, Toggle, confirmAction, styles } from './ui';
+
+export function SettingsScreen() {
+  const { data, changeSettings, enableReminders, reminderStatus, open, reset, toast } = useApp();
+  const [requesting, setRequesting] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const settings = data.settings;
+
+  async function toggleReminders(value: boolean) {
+    setRequesting(true);
+    try { await enableReminders(value); } finally { setRequesting(false); }
+  }
+
+  async function shareData() {
+    setExporting(true);
+    try {
+      await exportData(data);
+    } catch {
+      toast('Der Export hat gerade nicht geklappt. Versuch es noch einmal.');
+    } finally { setExporting(false); }
+  }
+
+  return <Screen title="Einstellungen">
+    <Section title="Benachrichtigungen">
+      <Card>
+        {reminderStatus === 'unsupported'
+          ? <Message>Lokale Benachrichtigungen sind auf iPhone und Android verfügbar.</Message>
+          : <>
+            <Toggle label="Lokale Erinnerungen" value={settings.reminders} onChange={(value) => {
+              if (!requesting) void toggleReminders(value);
+            }} />
+            {reminderStatus === 'denied' && <>
+              <Message>Erlaube Erinnerungen in den Geräteeinstellungen und schalte sie hier ein.</Message>
+              <Button tone="secondary" label="Geräteeinstellungen öffnen" onPress={() => void Linking.openSettings().catch(() => {
+                toast('Die Geräteeinstellungen konnten nicht geöffnet werden.');
+              })} />
+            </>}
+            {reminderStatus === 'error' && <Message>Die Erinnerungen konnten gerade nicht aktualisiert werden.</Message>}
+          </>}
+        <ReminderPreferences settings={settings} change={changeSettings} />
+        <Toggle label="Ruhezeit" value={settings.quiet} onChange={(quiet) => changeSettings({ quiet })}
+          hint="Während dieser Zeit plant die App keine Hinweise." />
+        {settings.quiet && <SavedTimePair start={settings.quietStart} end={settings.quietEnd}
+          onSave={(quietStart, quietEnd) => changeSettings({ quietStart, quietEnd })} />}
+        <Toggle label="Neutraler Sperrbildschirmtext" value={settings.privateReminders}
+          onChange={(privateReminders) => changeSettings({ privateReminders })} hint="Aufgaben- und Routinenamen bleiben verborgen." />
+      </Card>
+    </Section>
+    <Section title="Darstellung"><Card><DisplayPreferences settings={settings} change={changeSettings} /></Card></Section>
+    <Section title="Mein Alltag">
+      <Card>
+        <Text variant="label">Schwerpunkt</Text>
+        <TextChoices options={goals} value={settings.goal} onChange={(goal) => changeSettings({ goal })} />
+        <Text variant="label">Typische Schwierigkeiten</Text>
+        <DifficultyChoices value={settings.hurdles} change={(hurdles) => changeSettings({ hurdles })} />
+        <DayPreferences settings={settings} change={changeSettings} />
+        <SavedTimePair start={settings.start} end={settings.end} onSave={(start, end) => changeSettings({ start, end })} />
+        <Button tone="secondary" label="Einrichtung öffnen" icon="settings" onPress={() => open({ name: 'onboarding' })} />
+      </Card>
+    </Section>
+    <Section title="Datenschutz">
+      <Card>
+        <Text>Deine Daten werden im App-Speicher dieses Geräts abgelegt. Es gibt kein Konto und keine Analyse- oder Werbedienste.</Text>
+        <Text variant="small" tone="muted">Gerätesicherungen und geteilte Exporte werden vom Betriebssystem oder vom gewählten Dienst verwaltet.</Text>
+        <View style={styles.wrap}>
+          <Button tone="secondary" label="Daten exportieren" icon="download" disabled={exporting} onPress={() => void shareData()} />
+          <Button tone="danger" label="Lokale Daten löschen" icon="trash-2" onPress={() => confirmAction(
+            'Lokale Daten löschen?', 'Aufgaben, Routinen, Einstellungen und Fortschritt werden auf diesem Gerät gelöscht.',
+            'Daten löschen', () => void reset(),
+          )} />
+        </View>
+      </Card>
+    </Section>
+    <Text variant="small" tone="muted">ADHS-Regulator ist ein Werkzeug für die Alltagsorganisation.</Text>
+  </Screen>;
+}

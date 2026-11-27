@@ -1,0 +1,91 @@
+# ADHS-Regulator
+
+Eine iPhone- und Android-App zur Alltagsorganisation. Sie hilft, Aufgaben festzuhalten, einen kleinen Schritt zu beginnen und Pläne an den eigenen Tag anzupassen. Die Oberfläche ist auf Deutsch (Schweiz) ausgelegt.
+
+## Was im MVP enthalten ist
+
+- Sieben überspringbare Einrichtungsschritte für Tagesrhythmus, Hürden, Routinen, Erinnerungen, Darstellung und Glaubensbereich.
+- Tagesübersicht mit bis zu drei selbst gewählten Prioritäten, nächstem Termin samt Zeitpuffer, nächster Routine, Schnelleingabe und Tagesabschluss.
+- Inbox, Aufgaben mit Fälligkeit, Terminverwaltung, bis zu sechs editierbare Schritte pro Aufgabe, Verschieben und Auslassen.
+- Direkter Zwei-Minuten-Start, pausierbarer Fokus-Timer mit eigener Dauer und ein Parkplatz für Gedanken.
+- Wiederkehrende Checklisten nach Wochentag. Fortschritt, Auslassen und einmaliges Verschieben gelten jeweils für den betreffenden Tag.
+- Ziegli mit frei wählbarem Namen, Fell, Kleidung und Hintergrund. Schrittpunkte würdigen Anfangen, Umplanen und Wiederkommen. Es gibt keine Serien oder Punktabzüge.
+- Freiwilliger Vers des Tages, sechs Gefühlskategorien, Merkliste und Teilen. Die lokal mitgelieferten Verse stammen aus der gemeinfreien Lutherbibel 1912. Im Versbereich stehen Referenz, Übersetzung und Kapitelquelle. [eBible.org und Nutzungsrechte](https://ebible.org/find/details.php?id=deu1912)
+- Lokale Erinnerungen, Ruhezeiten, neutrale Sperrbildschirmtexte, vergrösserbare Schrift, höherer Kontrast und reduzierte Bewegung. Export und Löschen stehen unter **Einstellungen → Datenschutz** zur Verfügung.
+
+## Projekt starten
+
+Voraussetzung ist Node.js 24 LTS und npm. Die genauen JavaScript-Abhängigkeiten stehen in `package-lock.json`.
+
+```bash
+git clone https://github.com/ramonmuffler/ADHS-regulator.git
+cd ADHS-regulator
+npm ci
+npm start
+```
+
+Für einen schnellen Test im selben WLAN öffnest du den QR-Code mit Expo Go auf Android oder mit der Kamera auf dem iPhone. Verwende die zu Expo SDK 58 passende Expo-Go-Version. Wenn der Rechner im WLAN nicht erreichbar ist, versuche `npm start -- --tunnel`. Der Entwicklungsserver stellt das Bundle bereit. Ein installiertes APK oder ein TestFlight-Build braucht diesen Server im Betrieb nicht. [Expo-Entwicklungsstart](https://docs.expo.dev/get-started/start-developing/)
+
+`npm run web` startet eine Browser-Vorschau für die Oberfläche. `npm run android` startet mit eingerichtetem Android-SDK auf einem angeschlossenen Gerät oder Emulator. `npm run ios` startet mit Xcode auf macOS. In der Browser-Vorschau gibt es keine nativen Erinnerungen.
+
+## Google Pixel installieren
+
+### Über ein signiertes EAS-APK
+
+Einmalig mit einem Expo-Konto anmelden und das Repository mit einem Expo-Projekt verbinden. In `app.json` steht die Paketkennung `ch.ramonmuffler.adhsregulator`. Passe sie vor dem ersten Build an, falls dein Expo- oder Apple-Projekt eine andere Kennung verwendet.
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest init
+npx eas-cli@latest build --platform android --profile pixel
+```
+
+Beim ersten Build kannst du EAS den Android-Signaturschlüssel erzeugen lassen. Öffne nach dem Build den APK-Link auf dem Pixel, lade das APK herunter und öffne es. Android kann die Installation für die App abfragen, mit der du die Datei geöffnet hast. Alternativ installierst du das APK mit aktiviertem USB-Debugging über `adb install -r datei.apk`. Ein Google-Play-Entwicklerkonto ist für diesen Installationsweg nicht nötig. [EAS-interne Verteilung](https://docs.expo.dev/build/internal-distribution/)
+
+### Lokales APK für den Gerätetest
+
+Mit Android SDK Platform 37.0, Build-Tools 37.0.0, NDK 27.1.12297006, CMake 3.22.1, JDK 21 und gesetztem `ANDROID_HOME`:
+
+```powershell
+npm ci
+npx expo prebuild --platform android --no-install
+Set-Location android
+.\gradlew.bat :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+```
+
+Das Ergebnis liegt unter `android/app/build/outputs/apk/release/app-release.apk`. Die Expo-Vorlage signiert diesen lokalen Testbuild mit dem Debug-Schlüssel. Er enthält das JavaScript-Bundle und startet eigenständig. Für Updates muss der Signaturschlüssel übereinstimmen. Plane beim Wechsel zwischen diesem APK und EAS eine Neuinstallation ein. Eine Deinstallation löscht den lokalen App-Speicher.
+
+## iPhone über TestFlight installieren
+
+Voraussetzungen für die Person, die den Build hochlädt, sind ein Apple-Developer-Program-Konto und Zugriff auf App Store Connect. Lege dort einen App-Eintrag mit der Bundle-ID aus `app.json` an. Verwende dasselbe Expo-Projekt wie für Android.
+
+```bash
+npx eas-cli@latest build --platform ios --profile testflight
+npx eas-cli@latest submit --platform ios --profile testflight --latest
+```
+
+EAS fragt beim ersten Durchlauf nach den nötigen Apple-Zugängen für Signierung und Upload. Sobald Apple den Build verarbeitet hat, füge ihn in App Store Connect einer TestFlight-Testgruppe hinzu. Das iPhone installiert **TestFlight** aus dem App Store, öffnet die Einladung und tippt dort auf **Installieren**. Externe Testgruppen benötigen gegebenenfalls eine Beta-App-Prüfung. [Expo-Anleitung zu TestFlight](https://docs.expo.dev/submit/testflight/)
+
+## Einstellungen und Daten
+
+- `app.json` enthält App-Namen, Paketkennungen und das native Benachrichtigungs-Plugin. `eas.json` enthält die Profile `pixel` und `testflight`. Für den App-Betrieb gibt es keine Umgebungsvariablen oder API-Schlüssel.
+- Aufgaben, Routinen, App-Einstellungen, Timer und Reflexionen bleiben nach dem Schliessen im lokalen App-Speicher. Der Export erstellt eine JSON-Datei. Welche Kopien beim Teilen und bei Gerätesicherungen gespeichert werden, bestimmen Betriebssystem und gewählter Dienst. Android-Backups sind für diese App deaktiviert.
+- Termine werden in der App eingetragen. Erinnerungen werden je nach Freigabe pro Kontext für bis zu sieben lokale Kalendertage im Voraus geplant. Beim Öffnen und bei Änderungen wird der Plan erneuert. Die Ruhezeiten gelten auch fürs Verschieben eines Hinweises um zehn Minuten. Android kann Hinweise je nach Energiespareinstellung verzögert anzeigen.
+- Das Ziegli berücksichtigt die App-Einstellung und die Systempräferenz für reduzierte Bewegung. Der Timer speichert einen Endzeitpunkt, damit Sperrbildschirm und Hintergrund ihn nicht aus dem Takt bringen.
+- Der MVP nutzt manuelle Erfassung und die installierte Tastatur, eigene Termine und eine einzelne Installation pro Gerät. Externer Kalenderabgleich, eigene Spracherkennung, Co-Fokus und geräteübergreifende Synchronisation bleiben mögliche Erweiterungen.
+
+## Prüfen
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run bundle
+npx expo-doctor
+```
+
+Auf jedem Testgerät einmal die Einrichtung abschliessen und einmal überspringen. Danach im Flugmodus einen Eintrag erfassen, ihn zu Heute hinzufügen, einen Teilschritt im Fokus abhaken, eine Routine verschieben und die App schliessen und wieder öffnen. Für den Gerätestart des Timers einen Fokus beginnen, pausieren, die App beenden und erneut öffnen. Teste zusätzlich grosse Systemschrift, VoiceOver beziehungsweise TalkBack sowie reduzierte Bewegung. Für die Erinnerungsprüfung setze den Vorlauf auf null, plane einen Termin wenige Minuten in der Zukunft und sperre das Gerät. Wiederhole den Test innerhalb der Ruhezeit und prüfe, dass die App dafür keinen Hinweis plant.
+
+### Designreferenzen
+
+Touchflächen, flexibel umbrechende Texte und die untere Navigation orientieren sich an [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/accessibility) und [Material Design 3](https://m3.material.io/foundations/accessible-design). Für Inspirationsmuster und technische Beispiele dienen [Mobbin](https://mobbin.com/discover/apps/ios) und [Expo Examples](https://github.com/expo/examples).
