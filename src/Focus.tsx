@@ -24,7 +24,7 @@ export function FocusScreen() {
   useEffect(() => {
     if (focus?.endsAt == null) return;
     const tick = () => setNow(Date.now());
-    const timer = setInterval(tick, 250);
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [focus?.endsAt]);
 

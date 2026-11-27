@@ -200,7 +200,7 @@ function Main() {
               <Text variant="small" tone="paper">{flash}</Text>
             </View>}
           </View>
-          {onboarded && !route && <View style={local.tabFrame}><View style={local.tabs} accessibilityLabel="Hauptnavigation">
+          {onboarded && !route && <View style={local.tabFrame}><View style={[local.tabs, stackedTabs && local.tabsWrap]} accessibilityLabel="Hauptnavigation">
             {tabs.map((item) => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label}
               accessibilityState={{ selected: tab === item.id }} onPress={() => selectTab(item.id)}
               style={({ pressed }) => [local.tab, stackedTabs ? local.tabWide : undefined, pressed && styles.pressed]}>
@@ -236,9 +236,11 @@ const local = StyleSheet.create({
   back: { paddingHorizontal: 18, paddingTop: 8, width: '100%', maxWidth: 620, alignSelf: 'center' },
   error: { paddingHorizontal: 18, paddingVertical: 9, gap: 8, backgroundColor: colors.peach },
   tabFrame: { borderTopWidth: 1, borderTopColor: colors.stroke, backgroundColor: colors.paper, paddingHorizontal: 4 },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', width: '100%', maxWidth: 620, alignSelf: 'center', paddingTop: 4, paddingBottom: 3 },
-  tab: { width: '20%', minHeight: 56, paddingHorizontal: 1, paddingTop: 3, paddingBottom: 4, alignItems: 'center', gap: 2 },
-  tabWide: { width: '33.333%' },
+  tabs: { flexDirection: 'row', width: '100%', maxWidth: 620, alignSelf: 'center', paddingTop: 4, paddingBottom: 3 },
+  tabsWrap: { flexWrap: 'wrap' },
+  tab: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 56, paddingHorizontal: 1, paddingTop: 3, paddingBottom: 4,
+    alignItems: 'center', gap: 2 },
+  tabWide: { flexBasis: '33.3%', flexGrow: 0 },
   tabIcon: { height: 27, width: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   tabActive: { backgroundColor: colors.lavender },
   tabLabel: { letterSpacing: 0, textAlign: 'center' },
