@@ -1,4 +1,4 @@
-import { award, dayOf, remainingMs, type Data, type Focus, type FocusSubject, type Notice } from './model';
+import { award, dateAt, dayOf, remainingMs, type Data, type Focus, type FocusSubject, type Notice } from './model';
 
 export function addNotice(state: Data, notice: Omit<Notice, 'read'>): Data {
   if (state.notices.some((entry) => entry.id === notice.id)) return state;
@@ -29,7 +29,7 @@ export function settleFocus(data: Data, now: number, finish = false): Data {
     focus: { ...focus, creditedMs: Math.max(credited, elapsed), finished },
     garden: { ...data.garden, bundles: data.garden.bundles + bundles, focusRemainderMs: total % bundleIntervalMs },
     parking: finished && elapsed >= 1000 && target?.kind === 'thought' ? data.parking.map((thought) =>
-      thought.id === target.id ? { ...thought, focusedOn: dayOf(new Date(now)), focusSessions: [...(thought.focusSessions ?? []), now] } : thought) : data.parking,
+      thought.id === target.id ? { ...thought, focusedOn: dayOf(new Date(now)), focusSessions: [...(thought.focusSessions ?? (thought.focusedOn ? [dateAt(thought.focusedOn).getTime()] : [])), now] } : thought) : data.parking,
   };
   if (complete) next = addNotice(award(next, `focus-done:${focus.endsAt ?? now}`),
     { id: `focus:${focus.endsAt ?? now}`, at: now, title: 'Fokuszeit geschafft', detail: 'Dein Timer ist abgelaufen.' });

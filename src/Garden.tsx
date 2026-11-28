@@ -91,7 +91,6 @@ export function TodayFlower() {
 }
 
 const plantsPerPage = 16;
-const bunchGreeting = 'Ich liebe Rüeblis!';
 const hearts = [
   { x: -55, y: 22, size: 20, color: '#BD336E' }, { x: -33, y: 43, size: 28, color: '#D44673' },
   { x: -8, y: 28, size: 23, color: '#F578A3' }, { x: 19, y: 51, size: 28, color: '#A65CB4' },
@@ -123,15 +122,16 @@ export function MeadowScreen() {
     update((state) => feedCarrot(state, kind));
     setSnack(kind);
     scroll.current?.scrollTo({ y: 0, animated: !reduced });
-    if (settings.sound) {
-      void player.seekTo(0).then(() => player.play()).catch(() => {});
-    }
-    if (reduced) return;
+    const crunch = () => {
+      if (settings.sound) void player.seekTo(0).then(() => player.play()).catch(() => {});
+    };
+    if (reduced) { crunch(); return; }
     setPhase('flying');
     motion.setValue(0);
     Animated.timing(motion, { toValue: 1, duration: 530, useNativeDriver: true }).start(({ finished }) => {
       if (!finished) return;
       setPhase('chewing');
+      crunch();
       heartMotion.setValue(0);
       Animated.timing(heartMotion, { toValue: 1, duration: 1900, useNativeDriver: true }).start(({ finished }) => {
         if (finished) setPhase('ready');
@@ -163,7 +163,7 @@ export function MeadowScreen() {
       {fed && <View pointerEvents="none" accessibilityLiveRegion="polite" style={local.snackBubble}>
         <View aria-hidden style={local.snackTail} />
         <Icon name="heart" color={colors.roseInk} size={17} />
-        <Text variant="label" tone="roseInk" style={local.snackText}>{snack === 'bundles' ? bunchGreeting : 'Knusper, knusper! Danke!'}</Text>
+        <Text variant="label" tone="roseInk" style={local.snackText}>Knusper, knusper!</Text>
       </View>}
     </MeadowScene>
     <Card tint="peach">

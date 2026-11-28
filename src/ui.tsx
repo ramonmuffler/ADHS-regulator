@@ -144,6 +144,16 @@ export function CheckRow({ label, checked, onPress }: { label: string; checked: 
   </Pressable>;
 }
 
+export function ChoiceRow({ label, checked, onPress }: { label: string; checked: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="radio" accessibilityState={{ checked }} onPress={onPress}
+    style={({ pressed }) => [styles.checkRow, pressed && styles.pressed]}>
+    <View style={[styles.check, { borderRadius: 12 }, checked && styles.checkDone]}>
+      {checked && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.paper }} />}
+    </View>
+    <Text variant="label" style={styles.flex}>{label}</Text>
+  </Pressable>;
+}
+
 export function Days({ value, onChange }: { value: number[]; onChange: (days: number[]) => void }) {
   return <View style={styles.wrap}>{weekdays.map((day) => <Chip key={day.id} label={day.name} accessibilityLabel={day.full}
     selected={value.includes(day.id)} onPress={() => onChange(value.includes(day.id)

@@ -5,7 +5,7 @@ import { useApp } from './context';
 import { useReducedMotion } from './motion';
 import { HelpScreen, InfoButton } from './Help';
 import { award, focusCandidate, formatDay, id, pauseFocus, remainingMs, resumeFocus, toggleTaskDone, updateTask, type FocusSubject } from './model';
-import { Button, Card, Chip, Field, LinkCard, Message, Progress, Screen, Section, Text, colors, confirmAction, styles } from './ui';
+import { Button, Card, Chip, ChoiceRow, Field, LinkCard, Message, Progress, Screen, Section, Text, colors, confirmAction, styles } from './ui';
 
 const durations = [2, 5, 10, 15];
 const categories = [
@@ -20,6 +20,7 @@ export function FocusScreen() {
   const [parking, setParking] = useState('');
   const [selection, setSelection] = useState<{ category: Category; id?: string }>();
   const [switching, setSwitching] = useState(false);
+  const [nextFocus, setNextFocus] = useState<{ target: FocusSubject | null; duration: number }>();
   const [now, setNow] = useState(Date.now);
   const reduced = useReducedMotion(data.settings.reduceMotion);
   const focus = data.focus;
@@ -41,7 +42,7 @@ export function FocusScreen() {
   const expired = !!focus && (seconds === 0 || !!focus.finished);
   const needsAnswer = expired && !!task && !task.done && !focus?.taskConfirmed;
   const ticking = focus?.endsAt != null && !expired;
-  const uncredited = focus ? Math.max(0, focus.minutes * 60_000 - remainingMs(focus, now) - (focus.creditedMs ?? 0)) : 0;
+  const uncredited = focus && !focus.finished ? Math.max(0, focus.minutes * 60_000 - remainingMs(focus, now) - (focus.creditedMs ?? 0)) : 0;
   const toBundle = data.garden.focusRemainderMs + uncredited;
   const milestone = toBundle >= bundleIntervalMs || (expired && !focus?.finished);
 
@@ -62,6 +63,24 @@ export function FocusScreen() {
   function start(target: FocusSubject | null, duration: number) {
     setNow(Date.now());
     setSwitching(false);
+    if (switching && task && !task.done && !focus?.taskConfirmed && (target?.kind !== 'task' || target.id !== task.id)) {
+      setNextFocus({ target, duration });
+      update((state) => settleFocus(state, Date.now(), true));
+      return;
+    }
+    startFocus(target, duration);
+  }
+
+  function answerTask(done: boolean) {
+    if (!task) return;
+    setSwitching(false);
+    update((state) => {
+      if (done) return toggleTaskDone(state, task.id);
+      return state.focus ? { ...state, focus: { ...state.focus, taskConfirmed: true } } : state;
+    });
+    if (!nextFocus) return;
+    const { target, duration } = nextFocus;
+    setNextFocus(undefined);
     startFocus(target, duration);
   }
 
@@ -95,8 +114,8 @@ export function FocusScreen() {
       <Section title="Fokusziel auswählen">
         <View style={styles.wrap}>{categories.map((item) => <Chip key={item.id} label={item.label} selected={category === item.id}
           onPress={() => setSelection({ category: item.id })} />)}</View>
-        {category !== 'free' && (options.length ? <View style={styles.wrap}>{options.map((entry) =>
-          <Chip key={entry.id} label={entry.title} selected={picked?.id === entry.id}
+        {category !== 'free' && (options.length ? <View style={styles.section}>{options.map((entry) =>
+          <ChoiceRow key={entry.id} label={entry.title} checked={picked?.id === entry.id}
             onPress={() => setSelection({ category, id: entry.id })} />)}</View> : <Message>
           {category === 'thought' ? 'Parke unten einen Gedanken, um ihn hier zu wählen.' : 'Hier gibt es gerade keine offenen Einträge.'}
         </Message>)}
@@ -120,7 +139,7 @@ export function FocusScreen() {
       <Button tone="light" icon={ticking ? 'pause' : 'play'} label={ticking ? 'Pausieren' : expired ? 'Noch einmal starten' : 'Fortsetzen'}
         onPress={pauseOrResume} disabled={needsAnswer} />
       <View style={styles.wrap}>
-        <Button tone="light" label='Fokusziel wechseln' onPress={() => {
+        <Button tone="light" label="Fokusziel wechseln" disabled={needsAnswer} onPress={() => {
           setMinutes(String(focus.minutes)); setSelection(undefined); setSwitching(true);
         }} />
         <Button tone="light" label={expired ? 'Schliessen' : 'Fokus beenden'} disabled={needsAnswer} onPress={() => {
@@ -135,19 +154,18 @@ export function FocusScreen() {
     {needsAnswer && task && <Card tint="mint">
       <Text variant="section">Hast du «{task.title}» erledigt?</Text>
       <View style={styles.wrap}>
-        <Button label="Ja" icon="check" onPress={() => update((state) => toggleTaskDone(state, task.id))} />
-        <Button label="Nein" tone="secondary" onPress={() => update((state) =>
-          state.focus ? { ...state, focus: { ...state.focus, taskConfirmed: true } } : state)} />
+        <Button label="Ja" icon="check" onPress={() => answerTask(true)} />
+        <Button label="Nein" tone="secondary" onPress={() => answerTask(false)} />
       </View>
     </Card>}
-    {focus && <View style={styles.wrap}>
+    {focus && !needsAnswer && <View style={styles.wrap}>
       {task && <Button tone="secondary" icon="check" label={step ? 'Schritt abhaken' : 'Aufgabe abhaken'} onPress={completeStep} />}
       {routine && <Button tone="secondary" icon="repeat" label="Routine öffnen" onPress={() => open({ name: 'routine', id: routine.id })} />}
       {thought && <Button tone="secondary" icon="edit-3" label="Notiz zum Gedanken" onPress={() => open({ name: 'thought', id: thought.id })} />}
     </View>}
 
     {!focus && picker}
-    <Modal visible={switching && !!focus} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setSwitching(false)}>
+    <Modal visible={switching && !!focus && !needsAnswer} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setSwitching(false)}>
       <View style={local.scrim}>
         <View style={local.sheet} accessibilityViewIsModal>
           <View style={styles.between}>

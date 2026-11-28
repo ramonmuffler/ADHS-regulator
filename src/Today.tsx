@@ -14,7 +14,7 @@ export function Today() {
   const { data, today, now, open, selectTab, startFocus, welcome, dismissWelcome } = useApp();
   const picks = priorities(data, today);
   const fixed = data.tasks.filter((task) => task.skippedOn !== today && !picks.includes(task) &&
-    task.due === today && (task.kind === 'appointment' || task.time))
+    task.due === today)
     .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
   const routines = data.routines.filter((routine) => routineOn(routine, today))
     .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99'));
@@ -48,7 +48,6 @@ export function Today() {
     </View>
     <View style={styles.wrap}>
       <Button tone="secondary" icon="calendar" label="Kalender" style={local.calendarShortcut} onPress={() => open({ name: 'calendar' })} />
-      <Button tone="secondary" icon="plus" label="Schnell erfassen" style={local.captureShortcut} onPress={() => open({ name: 'capture' })} />
     </View>
 
     <HomeGoat />
@@ -107,12 +106,7 @@ function TodayTask({ task }: { task: Task }) {
   </View>;
 }
 
-export function QuickCapture() {
-  const { back } = useApp();
-  return <Screen title="Schnell erfassen"><CaptureForm afterSave={back} /></Screen>;
-}
-
-function CaptureForm({ afterSave }: { afterSave?: () => void }) {
+function CaptureForm() {
   const [draft, setDraft] = useState('');
   const { update, toast } = useApp();
   function capture() {
@@ -121,13 +115,12 @@ function CaptureForm({ afterSave }: { afterSave?: () => void }) {
     const task = newTask(title);
     update((previous) => updateTask(previous, task));
     setDraft('');
-    afterSave?.();
     toast('In deiner Inbox gespeichert.');
   }
   return <Card>
     <Field label="Was möchtest du festhalten?" placeholder="Zum Beispiel Post öffnen" value={draft} onChangeText={setDraft}
-      autoFocus={!!afterSave} maxLength={150} returnKeyType="done" onSubmitEditing={capture} />
-    <Button tone={afterSave ? 'primary' : 'secondary'} icon="plus" label="In die Inbox" onPress={capture} disabled={!draft.trim()} />
+      maxLength={150} returnKeyType="done" onSubmitEditing={capture} />
+    <Button tone="secondary" icon="plus" label="In die Inbox" onPress={capture} disabled={!draft.trim()} />
   </Card>;
 }
 
@@ -143,7 +136,6 @@ const local = StyleSheet.create({
   hero: { padding: 17, gap: 16 },
   heroSupport: { marginTop: 6 },
   priorities: { gap: 4, paddingVertical: 8 },
-  captureShortcut: { backgroundColor: colors.peach },
   calendarShortcut: { backgroundColor: colors.sky },
   noticeShortcut: { backgroundColor: colors.butter },
 });

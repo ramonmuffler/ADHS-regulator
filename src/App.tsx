@@ -19,7 +19,7 @@ import { RoutineDetails, RoutineEditor, Routines } from './Routines';
 import { SettingsScreen } from './Settings';
 import { useStore } from './store';
 import { TaskEditor, Tasks } from './Tasks';
-import { QuickCapture, Today } from './Today';
+import { Today } from './Today';
 import { BundleCelebration, Watering } from './Watering';
 import { AppearanceProvider, Button, Icon, IconButton, Text, colors, styles, type IconName } from './ui';
 
@@ -54,7 +54,13 @@ function Main() {
   const stackedTabs = width < 300 || fontScale > 1.27 || data?.settings.font === 'xl'
     || (width < 360 && data?.settings.font === 'large');
 
-  const open = useCallback((route: Route) => setStack((previous) => [...previous, route]), []);
+  const open = useCallback((route: Route) => {
+    if (route.name === 'calendar') {
+      setCalendarMode('day');
+      setCalendarDay(null);
+    }
+    setStack((previous) => [...previous, route]);
+  }, []);
   const back = useCallback(() => setStack((previous) => previous.slice(0, -1)), []);
   const selectTab = useCallback((tab: Tab) => {
     setStack([]);
@@ -239,7 +245,6 @@ function renderRoute(route: Route) {
     case 'settings': return <SettingsScreen />;
     case 'verses': return <VersesScreen />;
     case 'onboarding': return <Onboarding first={false} />;
-    case 'capture': return <QuickCapture />;
     case 'calendar': return <CalendarScreen />;
     case 'meadow': return <MeadowScreen />;
     case 'customize': return <CustomizeScreen />;
