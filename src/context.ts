@@ -8,7 +8,7 @@ export type Route =
   | { name: 'routineEdit'; id?: string }
   | { name: 'help'; topic: HelpTopic }
   | { name: 'thought'; id: string }
-  | { name: 'review' | 'settings' | 'verses' | 'onboarding' | 'capture' | 'calendar' | 'meadow' | 'customize' | 'notices' };
+  | { name: 'settings' | 'verses' | 'onboarding' | 'capture' | 'calendar' | 'meadow' | 'customize' | 'notices' };
 
 export type ReminderStatus = 'ok' | 'denied' | 'unsupported' | 'error';
 

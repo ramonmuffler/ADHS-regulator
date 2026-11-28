@@ -15,13 +15,12 @@ import { listenForNotifications, remindersSupported, requestReminderPermission, 
 import { Onboarding } from './Onboarding';
 import { Profile, VersesScreen } from './Profile';
 import { plannedReminders } from './reminder-plan';
-import { Review } from './Review';
 import { RoutineDetails, RoutineEditor, Routines } from './Routines';
 import { SettingsScreen } from './Settings';
 import { useStore } from './store';
 import { TaskEditor, Tasks } from './Tasks';
 import { QuickCapture, Today } from './Today';
-import { Watering } from './Watering';
+import { BundleCelebration, Watering } from './Watering';
 import { AppearanceProvider, Button, Icon, IconButton, Text, colors, styles, type IconName } from './ui';
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
@@ -36,10 +35,10 @@ export default function App() {
 }
 
 function Main() {
-  const { data, loadError, saveError, watering, dismissWatering, load, update, reset: clearData, retrySave } = useStore();
+  const { bundleAward, dismissBundleAward, data, loadError, saveError, watering, dismissWatering, load, update, reset: clearData, retrySave } = useStore();
   const [tab, setTab] = useState<Tab>('today');
   const [calendarDate, setCalendarDay] = useState<string | null>(null);
-  const [calendarMode, setCalendarMode] = useState<'day' | 'week'>('week');
+  const [calendarMode, setCalendarMode] = useState<'day' | 'week'>('day');
   const [stack, setStack] = useState<Route[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [activation, setActivation] = useState(0);
@@ -212,6 +211,7 @@ function Main() {
           <View style={local.scene}>
             {!onboarded ? <Onboarding first /> : route ? renderRoute(route) : <ActiveTab />}
             {watering && <Watering key={watering.id} activity={watering} onFinish={dismissWatering} reducedMotion={data.settings.reduceMotion} />}
+            {bundleAward && <BundleCelebration key={bundleAward.id} count={bundleAward.count} onFinish={dismissBundleAward} reducedMotion={data.settings.reduceMotion} />}
             {!!flash && <View pointerEvents="none" style={local.toast} accessibilityLiveRegion="polite">
               <Text variant="small" tone="paper">{flash}</Text>
             </View>}
@@ -236,7 +236,6 @@ function renderRoute(route: Route) {
     case 'task': return <TaskEditor key={route.id ?? route.kind ?? 'new'} taskId={route.id} kind={route.kind} initialDate={route.date} />;
     case 'routine': return <RoutineDetails key={route.id} routineId={route.id} date={route.date} />;
     case 'routineEdit': return <RoutineEditor key={route.id ?? 'new'} routineId={route.id} />;
-    case 'review': return <Review />;
     case 'settings': return <SettingsScreen />;
     case 'verses': return <VersesScreen />;
     case 'onboarding': return <Onboarding first={false} />;

@@ -12,6 +12,7 @@ export function useStore() {
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
   const [watering, setWatering] = useState<WateringEvent | null>(null);
+  const [bundleAward, setBundleAward] = useState<{ id: string; count: number } | null>(null);
   const current = useRef<Data | null>(null);
   const pending = useRef(Promise.resolve());
   const generation = useRef(0);
@@ -62,6 +63,8 @@ export function useStore() {
       if (bloom) next = addNotice(next, { id: `bloom:${day}`, at: now,
         title: 'Deine Blume ist auf der Wiese', detail: 'Du hast mindestens vier Aufgaben und alles Geplante für heute geschafft.' });
     }
+    const bundles = next.garden.bundles - previous.garden.bundles;
+    if (bundles > 0) setBundleAward({ id: id(), count: bundles });
     current.current = next;
     setData(next);
     void write(next);
@@ -73,6 +76,7 @@ export function useStore() {
     current.current = next;
     setData(next);
     setWatering(null);
+    setBundleAward(null);
     await write(next, true);
   }, [write]);
 
@@ -81,5 +85,6 @@ export function useStore() {
   }, [write]);
 
   const dismissWatering = useCallback(() => setWatering(null), []);
-  return { data, loadError, saveError, watering, dismissWatering, load, update, reset, retrySave };
+  const dismissBundleAward = useCallback(() => setBundleAward(null), []);
+  return { bundleAward, dismissBundleAward, data, loadError, saveError, watering, dismissWatering, load, update, reset, retrySave };
 }

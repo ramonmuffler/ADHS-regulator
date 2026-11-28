@@ -64,7 +64,7 @@ export function CalendarScreen() {
     <View style={styles.wrap}>
       <Chip label="Tag" selected={mode === 'day'} onPress={() => setCalendarMode('day')} />
       <Chip label="Woche" selected={mode === 'week'} onPress={() => setCalendarMode('week')} />
-      <Button label="Heute" tone="secondary" onPress={() => showDay(today)} />
+      <Button label="Heute" tone="secondary" disabled={selected === today} onPress={() => showDay(today)} />
     </View>
     <Card tint="sky" style={local.header}>
       <View style={styles.between}>

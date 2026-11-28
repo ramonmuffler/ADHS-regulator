@@ -57,7 +57,7 @@ export function SettingsScreen() {
       </Card>
     </Section>
     <Section title="Darstellung und Ton"><Card><DisplayPreferences settings={settings} change={changeSettings} />
-      <Toggle label="Zieglis Stimme und Knabbergeräusche" value={settings.sound} onChange={(sound) => changeSettings({ sound })} />
+      <Toggle label="Zieglis Knabbergeräusche" value={settings.sound} onChange={(sound) => changeSettings({ sound })} />
     </Card></Section>
     <Section title="Mein Alltag">
       <Card>

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
-import { FlowerArt } from './GardenArt';
+import { CarrotBundleArt, FlowerArt } from './GardenArt';
 import { useReducedMotion } from './motion';
 import type { WateringEvent } from './store';
-import { Text, colors, styles } from './ui';
+import { Icon, Text, colors, styles } from './ui';
 
 export function Watering({ activity, onFinish, reducedMotion }: {
   activity: WateringEvent; onFinish: () => void; reducedMotion: boolean;
@@ -40,6 +40,32 @@ export function Watering({ activity, onFinish, reducedMotion }: {
     <View style={styles.flex}>
       <Text variant="label">{activity.bloom ? 'Deine Blume wurde gepflanzt!' : 'Tagesblume gegossen'}</Text>
       <Text variant="small" tone="muted">{activity.bloom ? 'Schau auf Zieglis Wiese vorbei.' : 'Sie wächst mit jeder erledigten Aufgabe.'}</Text>
+    </View>
+  </View>;
+}
+
+export function BundleCelebration({ count, onFinish, reducedMotion }: {
+  count: number; onFinish: () => void; reducedMotion: boolean;
+}) {
+  const reduce = useReducedMotion(reducedMotion);
+  const [motion] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    const timer = setTimeout(onFinish, 3400);
+    if (reduce) return () => clearTimeout(timer);
+    const animation = Animated.timing(motion, { toValue: 1, duration: 900, useNativeDriver: true });
+    animation.start();
+    return () => { animation.stop(); clearTimeout(timer); };
+  }, [motion, onFinish, reduce]);
+  return <View pointerEvents="none" accessibilityLiveRegion="polite" style={[local.popup, { backgroundColor: colors.butter }]}>
+    <Animated.View style={{ transform: [{ scale: reduce ? 1 : motion.interpolate({
+      inputRange: [0, .45, .7, 1], outputRange: [.55, 1.17, .93, 1],
+    }) }] }}>
+      <CarrotBundleArt size={68} />
+      <View style={{ position: 'absolute', right: 0, top: 0 }}><Icon name="star" color="#A95A22" size={18} /></View>
+    </Animated.View>
+    <View style={styles.flex}>
+      <Text variant="label">{count === 1 ? 'Ein Rüeblibündel verdient!' : `${count} Rüeblibündel verdient!`}</Text>
+      <Text variant="small">Ziegli wartet auf der Wiese.</Text>
     </View>
   </View>;
 }

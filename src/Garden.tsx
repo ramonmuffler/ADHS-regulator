@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useAudioPlayer } from 'expo-audio';
-import * as Speech from 'expo-speech';
 import { useApp } from './context';
 import { CarrotArt, CarrotBundleArt, FlowerArt } from './GardenArt';
 import { feedCarrot, gardenProgress } from './garden-progress';
@@ -108,29 +107,15 @@ export function MeadowScreen() {
   const [phase, setPhase] = useState<'ready' | 'flying' | 'chewing'>('ready');
   const [motion] = useState(() => new Animated.Value(0));
   const [heartMotion] = useState(() => new Animated.Value(0));
-  const spoken = useRef(false);
-  const voice = useRef<Speech.Voice | undefined>(undefined);
-  const voiceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const player = useAudioPlayer(require('../assets/goat-crunch.wav'));
   const scroll = useRef<ScrollViewInstance>(null);
   const reduced = useReducedMotion(settings.reduceMotion);
   const lastPage = Math.max(0, Math.ceil(garden.blooms.length / plantsPerPage) - 1);
   const flowers = garden.blooms.slice().reverse().slice(page * plantsPerPage, (page + 1) * plantsPerPage);
 
-  useEffect(() => {
-    let active = true;
-    if (settings.sound) void Speech.getAvailableVoicesAsync().then((voices) => {
-      if (active) voice.current = voices.find((item) => item.language.toLowerCase() === 'de-ch')
-        ?? voices.find((item) => item.language.toLowerCase() === 'de-de') ?? voices.find((item) => item.language.startsWith('de'));
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [settings.sound]);
-
   useEffect(() => () => {
     motion.stopAnimation();
     heartMotion.stopAnimation();
-    clearTimeout(voiceTimer.current);
-    if (spoken.current) void Speech.stop().catch(() => {});
   }, [heartMotion, motion]);
 
   function feed(kind: Snack) {
@@ -140,15 +125,6 @@ export function MeadowScreen() {
     scroll.current?.scrollTo({ y: 0, animated: !reduced });
     if (settings.sound) {
       void player.seekTo(0).then(() => player.play()).catch(() => {});
-      if (kind === 'bundles') voiceTimer.current = setTimeout(() => {
-        try {
-          spoken.current = true;
-          Speech.speak(bunchGreeting, { language: voice.current?.language ?? 'de-DE', voice: voice.current?.identifier,
-            pitch: 1.22, rate: .94, onError: () => {} });
-        } catch {
-          spoken.current = false;
-        }
-      }, 760);
     }
     if (reduced) return;
     setPhase('flying');

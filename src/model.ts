@@ -57,7 +57,7 @@ export type Settings = {
   accent: 'violet' | 'raspberry' | 'fern' | 'sunshine' | 'blue';
 };
 export type FocusSubject = { kind: 'task' | 'routine' | 'thought'; id: string };
-export type Thought = { id: string; title: string; note?: string; focusedOn?: Day };
+export type Thought = { id: string; title: string; note?: string; focusedOn?: Day; focusSessions?: number[] };
 export type Notice = { id: string; title: string; detail: string; at: number; read: boolean };
 
 export type Focus = {
@@ -68,6 +68,7 @@ export type Focus = {
   endsAt: number | null;
   creditedMs?: number;
   finished?: boolean;
+  taskConfirmed?: boolean;
 };
 export type Reflection = { day: Day; feeling: string; note: string };
 export type Snooze = { id: string; at: number; title: string; body: string; target: string };

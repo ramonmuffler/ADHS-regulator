@@ -35,9 +35,14 @@ test('closing an active thought focus preserves its note and adds it to thought 
   const state: Data = { ...emptyData(), focus, parking: [{ id: 'note', title: 'Idee', note: 'Skizze' }] };
   assert.equal(settleFocus(state, now, true).parking[0].focusedOn, undefined);
   const next = settleFocus(state, now + minute, true);
-  assert.deepEqual(next.parking[0], { id: 'note', title: 'Idee', note: 'Skizze', focusedOn: day });
+  assert.deepEqual(next.parking[0], { id: 'note', title: 'Idee', note: 'Skizze', focusedOn: day, focusSessions: [now + minute] });
   assert.equal(next.garden.focusRemainderMs, minute);
   assert.equal(settleFocus(next, now + 5 * minute), next);
+  const again = { ...next, focus: { ...newFocus(null, 2, now + 5 * minute), subject: focus.subject } };
+  const repeated = settleFocus(again, now + 7 * minute);
+  assert.deepEqual(repeated.parking[0].focusSessions, [now + minute, now + 7 * minute]);
+  assert.equal(repeated.parking[0].note, 'Skizze');
+
 });
 
 test('the check-in respects permission, local quiet hours, and hidden details', () => {
