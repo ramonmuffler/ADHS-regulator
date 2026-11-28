@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { calendarDays, shiftMonth } from '../src/calendar-dates';
+import { calendarDays, shiftMonth, weekDays } from '../src/calendar-dates';
 import { creditTaskProgress, feedCarrot, flowerForDay, gardenProgress } from '../src/garden-progress';
 import { addDays, emptyData, newTask, restoreData, supportGoals, updateTask, type Data } from '../src/model';
 import { nextFeelingVerse, verseCategories, verses } from '../src/verses';
@@ -8,17 +8,25 @@ import { nextFeelingVerse, verseCategories, verses } from '../src/verses';
 const today = '2026-11-28';
 const tomorrow = addDays(today, 1);
 
-test('first completion waters the flower and completing the daily plan saves one bloom', () => {
+test('four completions including Inbox entries water the daily flower and save one bloom', () => {
   const one = { ...newTask('Post'), priority: today };
   const two = { ...newTask('Anruf'), due: today, priority: addDays(today, -1) };
-  let data: Data = { ...emptyData(), tasks: [one, two, { ...newTask('Termin', 'appointment'), due: today }] };
+  const three = newTask('Recycling');
+  const four = newTask('Wäsche');
+  const appointment = { ...newTask('Termin', 'appointment'), due: today };
+  let data: Data = { ...emptyData(), tasks: [one, two, three, four, appointment] };
   data = creditTaskProgress(data, updateTask(data, { ...one, done: true }), today);
-  assert.deepEqual(gardenProgress(data.tasks, today), { done: 1, total: 2, ratio: 0.5 });
+  assert.deepEqual(gardenProgress(data.tasks, today), { done: 1, total: 2, required: 4, ratio: 0.25 });
   assert.equal(data.garden.carrots, 1);
   data = creditTaskProgress(data, updateTask(data, { ...two, done: true }), today);
+  data = creditTaskProgress(data, updateTask(data, { ...appointment, done: true }), today);
+  assert.equal(data.tasks.find((task) => task.id === appointment.id)?.completedOn, today);
+  assert.deepEqual(data.garden.blooms, []);
+  data = creditTaskProgress(data, updateTask(data, { ...three, done: true }), today);
+  data = creditTaskProgress(data, updateTask(data, { ...four, done: true }), today);
   assert.deepEqual(data.garden.blooms, [today]);
-  assert.equal(data.garden.carrots, 4);
-  assert.deepEqual(gardenProgress(data.tasks, tomorrow), { done: 0, total: 0, ratio: 0 });
+  assert.equal(data.garden.carrots, 6);
+  assert.deepEqual(gardenProgress(data.tasks, tomorrow), { done: 0, total: 0, required: 4, ratio: 0 });
   assert.notDeepEqual(flowerForDay(today), flowerForDay(tomorrow));
 });
 
@@ -29,23 +37,24 @@ test('edits, rechecking and feeding preserve the first rewards and the completio
   data = creditTaskProgress(data, updateTask(data, { ...task, title: 'Geändert', done: true }), today);
   assert.equal(data.tasks[0].completedOn, today);
   data = creditTaskProgress(data, updateTask(data, { ...task, done: false }), today);
-  assert.deepEqual(data.garden.blooms, [today]);
+  assert.deepEqual(data.garden.blooms, []);
   data = creditTaskProgress(data, updateTask(data, { ...task, done: true }), today);
-  assert.equal(data.garden.carrots, 3);
-  data = feedCarrot(feedCarrot(feedCarrot(data)));
+  assert.equal(data.garden.carrots, 1);
+  data = feedCarrot(data);
   assert.equal(data.garden.carrots, 0);
   assert.equal(feedCarrot(data), data);
   assert.deepEqual(restoreData(JSON.stringify(data)), data);
 });
 
 test('the daily flower can bloom when an open task is moved out of the day', () => {
-  const one = { ...newTask('Post'), due: today };
-  const two = { ...newTask('Anruf'), due: today };
-  let data: Data = { ...emptyData(), tasks: [one, two] };
-  data = creditTaskProgress(data, updateTask(data, { ...one, done: true }), today);
-  data = creditTaskProgress(data, updateTask(data, { ...two, due: tomorrow }), today);
+  const needed = ['Post', 'Anruf', 'Einkauf', 'Wäsche'].map((title) => ({ ...newTask(title), due: today }));
+  const deferred = { ...newTask('Boden'), due: today };
+  let data: Data = { ...emptyData(), tasks: [...needed, deferred] };
+  for (const task of needed) data = creditTaskProgress(data, updateTask(data, { ...task, done: true }), today);
+  assert.deepEqual(data.garden.blooms, []);
+  data = creditTaskProgress(data, updateTask(data, { ...deferred, due: tomorrow }), today);
   assert.deepEqual(data.garden.blooms, [today]);
-  assert.equal(data.garden.carrots, 3);
+  assert.equal(data.garden.carrots, 6);
 });
 
 test('older profiles retain opt-out and migrate the old goal into multi-select', () => {
@@ -81,4 +90,6 @@ test('calendar grid starts on Monday and handles year boundaries and leap days',
   assert.equal(leap[0], '2028-01-31');
   assert.ok(leap.includes('2028-02-29'));
   assert.equal(leap.length % 7, 0);
+  assert.deepEqual(weekDays('2027-01-01'), ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31',
+    '2027-01-01', '2027-01-02', '2027-01-03']);
 });

@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
+import { useAudioPlayer } from 'expo-audio';
+import * as Speech from 'expo-speech';
 import { useApp } from './context';
-import { CarrotArt, FlowerArt } from './GardenArt';
+import { CarrotArt, CarrotBundleArt, FlowerArt } from './GardenArt';
 import { feedCarrot, gardenProgress } from './garden-progress';
 import { Goat, goatBackdrops } from './Goat';
+import { InfoButton } from './Help';
 import type { Day, Settings } from './model';
 import { useReducedMotion } from './motion';
 import { Button, Card, Icon, LinkCard, Progress, Screen, Text, colors, styles } from './ui';
@@ -45,7 +48,7 @@ export function GoatSpeech({ settings, verse, title, onGoatPress }: {
 
 export function TodayFlower() {
   const { data, today, open } = useApp();
-  const { done, total, ratio } = gardenProgress(data.tasks, today);
+  const { done, total, required, ratio } = gardenProgress(data.tasks, today);
   const archived = data.garden.blooms.includes(today);
   const reduced = useReducedMotion(data.settings.reduceMotion);
   const previous = useRef({ today, done });
@@ -65,13 +68,12 @@ export function TodayFlower() {
     return () => sprinkle.stop();
   }, [done, drop, reduced, today]);
 
-  const detail = archived ? 'Eine Blume von heute steht auf deiner Wiese.'
-    : total ? 'Mit jeder erledigten Aufgabe bekommt deine Blume Wasser.'
-      : 'Gib einer Aufgabe das Datum Heute oder wähle sie als Priorität aus.';
+  const detail = archived ? 'Deine Blume ist auf der Wiese.'
+    : 'Hake mindestens vier Aufgaben und alles ab, was du dir für heute vorgenommen hast. Auch die Inbox zählt.';
   return <Card tint="butter" style={local.flowerCard}>
     <View style={styles.between}>
       <View style={local.flowerArt}>
-        <FlowerArt day={today} ratio={ratio} size={86} />
+        <FlowerArt day={today} ratio={archived ? 1 : ratio} size={86} />
         {done > 0 && <View style={local.water} aria-hidden><Icon name="droplet" color="#37678F" size={15} /></View>}
         <Animated.View pointerEvents="none" aria-hidden style={[local.sprinkle, { opacity: drop,
           transform: [{ translateY: drop.interpolate({ inputRange: [0, 1], outputRange: [-10, 3] }) }] }]}>
@@ -80,66 +82,133 @@ export function TodayFlower() {
       </View>
       <View style={styles.flex}>
         <Text variant="section" accessibilityRole="header">Deine Tagesblume</Text>
-        <Text variant="small">{total ? `${done} von ${total} Aufgaben erledigt` : 'Deine Blume wartet auf ihren ersten Tropfen.'}</Text>
+        <Text variant="small">{archived ? 'Voll aufgeblüht' : `${done} von ${required} Aufgaben erledigt`}</Text>
         <Text variant="small" tone="muted">{detail}</Text>
       </View>
     </View>
-    {total > 0 && <Progress value={ratio} label="Wachstum der Tagesblume" color="#8B527F" track="#FFFFFF" />}
+    {(total > 0 || archived) && <Progress value={archived ? 1 : ratio} label="Wachstum der Tagesblume" color="#8B527F" track="#FFFFFF" />}
     {archived && <Button tone="secondary" icon="arrow-right" label="Blume auf der Wiese ansehen" onPress={() => open({ name: 'meadow' })} />}
   </Card>;
 }
 
 const plantsPerPage = 16;
+const bunchGreeting = 'Ich liebe Rüeblis!';
+const hearts = [
+  { x: -55, y: 22, size: 20, color: '#BD336E' }, { x: -33, y: 43, size: 28, color: '#D44673' },
+  { x: -8, y: 28, size: 23, color: '#F578A3' }, { x: 19, y: 51, size: 28, color: '#A65CB4' },
+  { x: 55, y: 34, size: 22, color: '#CF4679' },
+];
+type Snack = 'carrots' | 'bundles';
 
 export function MeadowScreen() {
-  const { data, open, selectTab, update } = useApp();
+  const { data, open, update } = useApp();
   const { settings, garden } = data;
   const [page, setPage] = useState(0);
-  const [feeding, setFeeding] = useState(false);
-  const [justFed, setJustFed] = useState(false);
+  const [snack, setSnack] = useState<Snack | null>(null);
+  const [phase, setPhase] = useState<'ready' | 'flying' | 'chewing'>('ready');
   const [motion] = useState(() => new Animated.Value(0));
+  const [heartMotion] = useState(() => new Animated.Value(0));
+  const spoken = useRef(false);
+  const voice = useRef<Speech.Voice | undefined>(undefined);
+  const voiceTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const player = useAudioPlayer(require('../assets/goat-crunch.wav'));
   const scroll = useRef<ScrollViewInstance>(null);
   const reduced = useReducedMotion(settings.reduceMotion);
   const lastPage = Math.max(0, Math.ceil(garden.blooms.length / plantsPerPage) - 1);
   const flowers = garden.blooms.slice().reverse().slice(page * plantsPerPage, (page + 1) * plantsPerPage);
 
-  useEffect(() => () => motion.stopAnimation(), [motion]);
+  useEffect(() => {
+    let active = true;
+    if (settings.sound) void Speech.getAvailableVoicesAsync().then((voices) => {
+      if (active) voice.current = voices.find((item) => item.language.toLowerCase() === 'de-ch')
+        ?? voices.find((item) => item.language.toLowerCase() === 'de-de') ?? voices.find((item) => item.language.startsWith('de'));
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [settings.sound]);
 
-  function feed() {
-    if (!garden.carrots || feeding) return;
-    update(feedCarrot);
-    setJustFed(true);
+  useEffect(() => () => {
+    motion.stopAnimation();
+    heartMotion.stopAnimation();
+    clearTimeout(voiceTimer.current);
+    if (spoken.current) void Speech.stop().catch(() => {});
+  }, [heartMotion, motion]);
+
+  function feed(kind: Snack) {
+    if (!garden[kind] || phase !== 'ready') return;
+    update((state) => feedCarrot(state, kind));
+    setSnack(kind);
     scroll.current?.scrollTo({ y: 0, animated: !reduced });
+    if (settings.sound) {
+      void player.seekTo(0).then(() => player.play()).catch(() => {});
+      if (kind === 'bundles') voiceTimer.current = setTimeout(() => {
+        try {
+          spoken.current = true;
+          Speech.speak(bunchGreeting, { language: voice.current?.language ?? 'de-DE', voice: voice.current?.identifier,
+            pitch: 1.22, rate: .94, onError: () => {} });
+        } catch {
+          spoken.current = false;
+        }
+      }, 760);
+    }
     if (reduced) return;
-    setFeeding(true);
+    setPhase('flying');
     motion.setValue(0);
-    Animated.timing(motion, { toValue: 1, duration: 670, useNativeDriver: true }).start(() => setFeeding(false));
+    Animated.timing(motion, { toValue: 1, duration: 530, useNativeDriver: true }).start(({ finished }) => {
+      if (!finished) return;
+      setPhase('chewing');
+      heartMotion.setValue(0);
+      Animated.timing(heartMotion, { toValue: 1, duration: 1900, useNativeDriver: true }).start(({ finished }) => {
+        if (finished) setPhase('ready');
+      });
+    });
   }
 
-  return <Screen title={`Wiese von ${settings.goatName}`} scrollRef={scroll}>
-    <MeadowScene settings={settings} flowers={flowers}>
-      {feeding && !reduced && <Animated.View pointerEvents="none" aria-hidden style={[local.flyingCarrot, {
+  const busy = phase !== 'ready';
+  const fed = !!snack && phase !== 'flying';
+  return <Screen title={`Wiese von ${settings.goatName}`} scrollRef={scroll} right={<InfoButton topic="meadow" />}>
+    <MeadowScene settings={settings} flowers={flowers} chewing={phase === 'chewing'}>
+      {phase === 'flying' && !reduced && <Animated.View pointerEvents="none" aria-hidden style={[local.flyingCarrot, {
         opacity: motion.interpolate({ inputRange: [0, .78, 1], outputRange: [1, 1, 0] }),
         transform: [
-          { translateX: motion.interpolate({ inputRange: [0, 1], outputRange: [65, 0] }) },
-          { translateY: motion.interpolate({ inputRange: [0, 1], outputRange: [46, 0] }) },
+          { translateX: motion.interpolate({ inputRange: [0, 1], outputRange: [91, 0] }) },
+          { translateY: motion.interpolate({ inputRange: [0, .6, 1], outputRange: [49, -19, 0] }) },
           { scale: motion.interpolate({ inputRange: [0, .75, 1], outputRange: [1.1, .82, .15] }) },
         ],
-      }]}><CarrotArt size={48} /></Animated.View>}
-      {justFed && <View style={local.heart} aria-hidden><Icon name="heart" color={colors.roseInk} size={25} /></View>}
+      }]}>{snack === 'bundles' ? <CarrotBundleArt size={66} /> : <CarrotArt size={48} />}</Animated.View>}
+      {phase === 'chewing' && !reduced && hearts.map((heart, index) => <Animated.View key={heart.x} aria-hidden
+        pointerEvents="none" style={[local.floatingHeart, {
+          marginLeft: heart.x,
+          opacity: heartMotion.interpolate({ inputRange: [0, .1 + index * .04, .65, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [
+            { translateX: heartMotion.interpolate({ inputRange: [0, 1], outputRange: [0, heart.x * .52] }) },
+            { translateY: heartMotion.interpolate({ inputRange: [0, 1], outputRange: [0, -heart.y] }) },
+          ],
+        }]}><Icon name="heart" size={heart.size} color={heart.color} /></Animated.View>)}
+      {fed && <View pointerEvents="none" accessibilityLiveRegion="polite" style={local.snackBubble}>
+        <View aria-hidden style={local.snackTail} />
+        <Icon name="heart" color={colors.roseInk} size={17} />
+        <Text variant="label" tone="roseInk" style={local.snackText}>{snack === 'bundles' ? bunchGreeting : 'Knusper, knusper! Danke!'}</Text>
+      </View>}
     </MeadowScene>
     <Card tint="peach">
       <View style={styles.between}>
         <CarrotArt size={50} />
         <Text variant="label" style={styles.flex}>{garden.carrots === 1 ? '1 Karotte' : `${garden.carrots} Karotten`}</Text>
       </View>
-      <Button label="Eine Karotte füttern" icon="heart" disabled={!garden.carrots || feeding} onPress={feed} />
-      {justFed && <Text accessibilityLiveRegion="polite" tone="roseInk">{settings.goatName} knuspert zufrieden. Danke!</Text>}
+      <Button label="Eine Karotte füttern" icon="heart" tone="secondary" disabled={!garden.carrots || busy} onPress={() => feed('carrots')} />
       <Text variant="small" tone="muted">Eine Karotte pro neuer erledigter Aufgabe. Für die erste Blüte des Tages gibt es zwei dazu.</Text>
+    </Card>
+    <Card tint="rose">
+      <View style={styles.between}>
+        <CarrotBundleArt />
+        <Text variant="label" style={styles.flex}>{garden.bundles === 1 ? '1 Rüeblibündel' : `${garden.bundles} Rüeblibündel`}</Text>
+      </View>
+      <Button label="Ein Rüeblibündel füttern" icon="heart" disabled={!garden.bundles || busy} onPress={() => feed('bundles')} />
+      <Text variant="small" tone="muted">Für je fünf aktive Fokusminuten sammelst du ein ganzes Bündel.</Text>
     </Card>
     <View style={styles.section}>
       <Text variant="label">{garden.blooms.length === 1 ? '1 Tagesblume auf deiner Wiese' : `${garden.blooms.length} Tagesblumen auf deiner Wiese`}</Text>
-      {!garden.blooms.length && <Text tone="muted" variant="small">Deine erste Blume kommt dazu, sobald alle Aufgaben deines Tages erledigt sind.</Text>}
+      {!garden.blooms.length && <Text tone="muted" variant="small">Deine erste Blume wächst auf dieser Wiese, wenn du mindestens vier Aufgaben und alles für heute Geplante erledigt hast.</Text>}
       {lastPage > 0 && <View style={styles.wrap}>
         <Button tone="secondary" label="Neuere Blumen" disabled={page === 0} onPress={() => setPage(page - 1)} />
         <Button tone="secondary" label="Ältere Blumen" disabled={page === lastPage} onPress={() => setPage(page + 1)} />
@@ -147,11 +216,11 @@ export function MeadowScreen() {
     </View>
     {settings.faith && <LinkCard tint="lavender" icon="book-open" title="I need a verse" detail="Verse nach Gefühl"
       onPress={() => open({ name: 'verses' })} />}
-    <Button tone="secondary" icon="edit-3" label="Ziegli gestalten" onPress={() => selectTab('profile')} />
+    <Button tone="secondary" icon="edit-3" label="Ziegli gestalten" onPress={() => open({ name: 'customize' })} />
   </Screen>;
 }
 
-function MeadowScene({ settings, flowers, children }: { settings: Settings; flowers: Day[]; children: ReactNode }) {
+function MeadowScene({ settings, flowers, children, chewing }: { settings: Settings; flowers: Day[]; children: ReactNode; chewing: boolean }) {
   return <View style={[local.meadow, { backgroundColor: goatBackdrops[settings.backdrop] }]}>
     <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
       <View style={local.sun} />
@@ -163,7 +232,7 @@ function MeadowScene({ settings, flowers, children }: { settings: Settings; flow
         <FlowerArt day={day} ratio={1} size={index < 8 ? 24 : 19} />
       </View>)}
     </View>
-    <View style={local.meadowGoat}><Goat settings={settings} size={202} animate scene /></View>
+    <View style={local.meadowGoat}><Goat settings={settings} size={202} animate scene chewing={chewing} /></View>
     {children}
   </View>;
 }
@@ -194,7 +263,11 @@ const local = StyleSheet.create({
   foreground: { position: 'absolute', height: 84, bottom: -18, left: '-12%', right: '-12%', borderRadius: 70,
     backgroundColor: '#A3CE8E' },
   meadowGoat: { marginBottom: 43 },
-  flyingCarrot: { position: 'absolute', alignSelf: 'center', bottom: 124 },
-  heart: { position: 'absolute', top: 39, alignSelf: 'center', marginLeft: 146, padding: 8, borderRadius: 21,
-    backgroundColor: colors.rose },
+  flyingCarrot: { position: 'absolute', alignSelf: 'center', bottom: 113 },
+  floatingHeart: { position: 'absolute', top: 105, alignSelf: 'center' },
+  snackBubble: { position: 'absolute', top: 11, alignSelf: 'center', maxWidth: '90%', borderRadius: 17,
+    backgroundColor: '#FFF4F8', paddingHorizontal: 12, paddingVertical: 8, gap: 7, flexDirection: 'row', alignItems: 'center' },
+  snackTail: { position: 'absolute', bottom: -4, left: '47%', width: 12, height: 12, backgroundColor: '#FFF4F8',
+    transform: [{ rotate: '45deg' }] },
+  snackText: { flexShrink: 1 },
 });

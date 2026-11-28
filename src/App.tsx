@@ -3,10 +3,14 @@ import { AccessibilityInfo, ActivityIndicator, AppState, BackHandler, KeyboardAv
   StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AppStateContext, type AppContext, type ReminderStatus, type Route } from './context';
+import { settleFocus } from './activity';
 import { CalendarScreen } from './Calendar';
-import { FocusScreen } from './Focus';
+import { CustomizeScreen } from './Customize';
+import { FocusScreen, ThoughtScreen } from './Focus';
 import { MeadowScreen } from './Garden';
-import { award, dayOf, hasGap, id, isQuiet, newFocus, type Settings, type Tab } from './model';
+import { HelpScreen } from './Help';
+import { award, dayOf, hasGap, id, isQuiet, newFocus, type FocusSubject, type Settings, type Tab } from './model';
+import { NoticesScreen } from './Notices';
 import { listenForNotifications, remindersSupported, requestReminderPermission, syncNotifications, type ReminderResponse } from './notifications';
 import { Onboarding } from './Onboarding';
 import { Profile, VersesScreen } from './Profile';
@@ -17,6 +21,7 @@ import { SettingsScreen } from './Settings';
 import { useStore } from './store';
 import { TaskEditor, Tasks } from './Tasks';
 import { QuickCapture, Today } from './Today';
+import { Watering } from './Watering';
 import { AppearanceProvider, Button, Icon, IconButton, Text, colors, styles, type IconName } from './ui';
 
 const tabs: { id: Tab; label: string; icon: IconName }[] = [
@@ -31,9 +36,10 @@ export default function App() {
 }
 
 function Main() {
-  const { data, loadError, saveError, load, update, reset: clearData, retrySave } = useStore();
+  const { data, loadError, saveError, watering, dismissWatering, load, update, reset: clearData, retrySave } = useStore();
   const [tab, setTab] = useState<Tab>('today');
   const [calendarDate, setCalendarDay] = useState<string | null>(null);
+  const [calendarMode, setCalendarMode] = useState<'day' | 'week'>('week');
   const [stack, setStack] = useState<Route[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [activation, setActivation] = useState(0);
@@ -66,14 +72,15 @@ function Main() {
   useEffect(() => () => clearTimeout(flashTimer.current), []);
 
   useEffect(() => {
-    const clock = setInterval(() => setNow(new Date()), 20_000);
+    const clock = setInterval(() => { setNow(new Date()); update((state) => state); }, 20_000);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       setNow(new Date());
+      update((current) => current);
       setActivation((current) => current + 1);
     });
     return () => { clearInterval(clock); subscription.remove(); };
-  }, []);
+  }, [update]);
 
   useEffect(() => {
     if (!onboarded || lastSeen === today) return;
@@ -121,6 +128,7 @@ function Main() {
     }
     const [kind, itemId] = target.split(':');
     if (kind === 'focus') selectTab('focus');
+    if (kind === 'today') selectTab('today');
     if (kind === 'task' && itemId) { selectTab('tasks'); open({ name: 'task', id: itemId }); }
     if (kind === 'routine' && itemId) { selectTab('routines'); open({ name: 'routine', id: itemId }); }
   }, [open, selectTab, toast, update]);
@@ -162,14 +170,16 @@ function Main() {
     setReminderStatus(remindersSupported ? 'ok' : 'unsupported');
   }
 
-  function startFocus(taskId: string | null, minutes = 2) {
+  function startFocus(target: string | FocusSubject | null, minutes = 2) {
     const started = Date.now();
     update((previous) => {
+      const state = settleFocus(previous, started, true);
+      const subject = typeof target === 'string' ? { kind: 'task' as const, id: target } : target;
+      const taskId = subject?.kind === 'task' ? subject.id : null;
       const task = previous.tasks.find((item) => item.id === taskId);
-      const target = task?.id ?? null;
-      const key = task?.steps.find((step) => !step.done)?.id ?? target ?? 'solo';
+      const key = task?.steps.find((step) => !step.done)?.id ?? subject?.id ?? 'solo';
       const day = dayOf(new Date(started));
-      return award({ ...previous, focus: newFocus(target, minutes, started) }, `focus-start:${day}:${key}`);
+      return award({ ...state, focus: { ...newFocus(taskId, minutes, started), subject } }, `focus-start:${day}:${key}`);
     });
     setNow(new Date(started));
     selectTab('focus');
@@ -177,7 +187,8 @@ function Main() {
   }
 
   const context: AppContext | null = data ? {
-    data, today, now, calendarDay: calendarDate ?? today, setCalendarDay, update, changeSettings, reset, selectTab, open, back, startFocus, toast,
+    data, today, now, calendarDay: calendarDate ?? today, setCalendarDay, calendarMode, setCalendarMode,
+    update, changeSettings, reset, selectTab, open, back, startFocus, toast,
     welcome, dismissWelcome: () => update((previous) => ({ ...previous, welcomeDismissedOn: today })), reminderStatus, enableReminders,
   } : null;
   const ActiveTab = tabScreens[tab];
@@ -200,6 +211,7 @@ function Main() {
           </View>}
           <View style={local.scene}>
             {!onboarded ? <Onboarding first /> : route ? renderRoute(route) : <ActiveTab />}
+            {watering && <Watering key={watering.id} activity={watering} onFinish={dismissWatering} reducedMotion={data.settings.reduceMotion} />}
             {!!flash && <View pointerEvents="none" style={local.toast} accessibilityLiveRegion="polite">
               <Text variant="small" tone="paper">{flash}</Text>
             </View>}
@@ -231,6 +243,10 @@ function renderRoute(route: Route) {
     case 'capture': return <QuickCapture />;
     case 'calendar': return <CalendarScreen />;
     case 'meadow': return <MeadowScreen />;
+    case 'customize': return <CustomizeScreen />;
+    case 'help': return <HelpScreen topic={route.topic} />;
+    case 'notices': return <NoticesScreen />;
+    case 'thought': return <ThoughtScreen key={route.id} thoughtId={route.id} />;
   }
 }
 

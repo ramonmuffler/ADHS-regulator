@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import type { Settings } from './model';
 import { supportGoals, validTime } from './model';
+import { TimePicker } from './TimePicker';
 import { Button, Chip, Days, Field, Message, Text, Toggle, styles } from './ui';
 
 export const hurdles = ['Vergessen', 'Aufschieben', 'Zeit verlieren', 'Überforderung'];
@@ -44,8 +45,8 @@ export function DayPreferences({ settings, change }: PrefProps) {
 
 export function TimePair({ start, end, onChange }: { start: string; end: string; onChange: (start: string, end: string) => void }) {
   return <View style={styles.section}>
-    <Field label="Beginn (HH:MM)" value={start} onChangeText={(value) => onChange(value, end)} maxLength={5} placeholder="08:00" autoCorrect={false} />
-    <Field label="Ende (HH:MM)" value={end} onChangeText={(value) => onChange(start, value)} maxLength={5} placeholder="21:00" autoCorrect={false} />
+    <TimePicker label="Beginn" value={start} onChange={(value) => onChange(value, end)} />
+    <TimePicker label="Ende" value={end} onChange={(value) => onChange(start, value)} />
   </View>;
 }
 
@@ -100,6 +101,9 @@ export function GoatPreferences({ settings, change, compact = false }: PrefProps
     <Choices value={settings.outfit} onChange={(outfit) => change({ outfit })} options={[
       { value: 'none', label: 'Ohne Kleidung' }, { value: 'scarf', label: 'Schal' }, { value: 'bow', label: 'Schleife' },
       { value: 'bandana', label: 'Halstuch' }, { value: 'sweater', label: 'Pulli' },
+      { value: 'dungarees', label: 'Latzhose' }, { value: 'raincoat', label: 'Regenjacke' },
+      { value: 'floral', label: 'Blumenkleid' }, { value: 'cape', label: 'Sternencape' },
+      { value: 'pirate', label: 'Matrosenhemd' }, { value: 'cardigan', label: 'Strickjacke' },
     ]} />
     <Text variant="label">Accessoire</Text>
     <Choices value={settings.accessory} onChange={(accessory) => change({ accessory })} options={[

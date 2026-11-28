@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useApp } from './context';
 import { HomeGoat, TodayFlower } from './Garden';
+import { InfoButton } from './Help';
 import { gardenTasks } from './garden-progress';
-import { award, dateAt, focusCandidate, formatDay, newTask, nextAppointment, priorities, remainingMs, routineOn,
-  routineProgress, updateTask, whenLabel, type Task } from './model';
+import { dateAt, focusCandidate, formatDay, newTask, nextAppointment, priorities, remainingMs, routineOn,
+  routineProgress, toggleTaskDone, updateTask, type Task } from './model';
+import { TaskRow } from './Tasks';
 import { Button, Card, CheckRow, Field, IconButton, LinkCard, Progress, Screen, Section, SymbolTile,
   Text, colors, styles } from './ui';
 
@@ -36,9 +38,14 @@ export function Today() {
         <Text variant="small" tone="muted">{rhythmLabel}</Text>
       </View>
       <View style={styles.row}>
-        <IconButton name="plus" label="Schnell erfassen" style={local.captureShortcut} onPress={() => open({ name: 'capture' })} />
-        <IconButton name="calendar" label="Kalender öffnen" style={local.calendarShortcut} onPress={() => open({ name: 'calendar' })} />
+        <InfoButton topic="today" />
+        <IconButton name="bell" label={data.notices.some((notice) => !notice.read) ? 'Mitteilungen öffnen, neue Mitteilungen' : 'Mitteilungen öffnen'}
+          style={data.notices.some((notice) => !notice.read) ? local.noticeShortcut : undefined} onPress={() => open({ name: 'notices' })} />
       </View>
+    </View>
+    <View style={styles.wrap}>
+      <Button tone="secondary" icon="calendar" label="Kalender" style={local.calendarShortcut} onPress={() => open({ name: 'calendar' })} />
+      <Button tone="secondary" icon="plus" label="Schnell erfassen" style={local.captureShortcut} onPress={() => open({ name: 'capture' })} />
     </View>
 
     {welcome && <Card tint="mint">
@@ -76,11 +83,7 @@ export function Today() {
     </Section>
 
     <Section title="Als Nächstes">
-      <LinkCard tint="sky" icon="calendar" title="Kalender" detail="Aufgaben, Termine und Routinen nach Datum."
-        onPress={() => open({ name: 'calendar' })} />
-      {appointment ? <LinkCard tint="peach" icon="calendar" title={appointment.title}
-        detail={`${whenLabel(appointment.due!, today)} · ${appointment.time}${departLabel ? `\n${departLabel}` : ''}`}
-        onPress={() => open({ name: 'task', id: appointment.id })} /> :
+      {appointment ? <TaskRow task={appointment} hint={departLabel} /> :
         <LinkCard tint="peach" icon="calendar" title="Termin eintragen" detail="Hier erscheint dein nächster Termin."
           onPress={() => open({ name: 'task', kind: 'appointment' })} />}
       {routine ? <Card tint="mint">
@@ -106,10 +109,8 @@ export function Today() {
 function TodayTask({ task }: { task: Task }) {
   const { open, update } = useApp();
   return <View style={styles.between}>
-    <View style={styles.flex}><CheckRow label={task.title} checked={task.done} onPress={() => update((previous) => {
-      const next = updateTask(previous, { ...task, done: !task.done });
-      return task.done ? next : award(next, `done:${task.id}`);
-    })} /></View>
+    <View style={styles.flex}><CheckRow label={task.title} checked={task.done}
+      onPress={() => update((previous) => toggleTaskDone(previous, task.id))} /></View>
     <IconButton name="chevron-right" label={`${task.title} bearbeiten`} onPress={() => open({ name: 'task', id: task.id })} />
   </View>;
 }
@@ -152,4 +153,5 @@ const local = StyleSheet.create({
   priorities: { gap: 4, paddingVertical: 8 },
   captureShortcut: { backgroundColor: colors.peach },
   calendarShortcut: { backgroundColor: colors.sky },
+  noticeShortcut: { backgroundColor: colors.butter },
 });

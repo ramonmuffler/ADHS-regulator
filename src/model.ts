@@ -42,22 +42,32 @@ export type Settings = {
   quietStart: string;
   quietEnd: string;
   privateReminders: boolean;
+  dailyReminder: boolean;
+  dailyReminderTime: string;
+  sound: boolean;
   font: 'normal' | 'large' | 'xl';
   contrast: boolean;
   reduceMotion: boolean;
   faith: boolean;
   goatName: string;
   fur: 'vanilla' | 'caramel' | 'grey';
-  outfit: 'none' | 'scarf' | 'bow' | 'bandana' | 'sweater';
+  outfit: 'none' | 'scarf' | 'bow' | 'bandana' | 'sweater' | 'dungarees' | 'raincoat' | 'floral' | 'cape' | 'pirate' | 'cardigan';
   backdrop: 'lavender' | 'mint' | 'peach' | 'sky' | 'butter' | 'rose';
   accessory: 'none' | 'flower' | 'crown' | 'glasses' | 'beret';
   accent: 'violet' | 'raspberry' | 'fern' | 'sunshine' | 'blue';
 };
+export type FocusSubject = { kind: 'task' | 'routine' | 'thought'; id: string };
+export type Thought = { id: string; title: string; note?: string; focusedOn?: Day };
+export type Notice = { id: string; title: string; detail: string; at: number; read: boolean };
+
 export type Focus = {
   taskId: string | null;
+  subject?: FocusSubject | null;
   minutes: number;
   remaining: number;
   endsAt: number | null;
+  creditedMs?: number;
+  finished?: boolean;
 };
 export type Reflection = { day: Day; feeling: string; note: string };
 export type Snooze = { id: string; at: number; title: string; body: string; target: string };
@@ -68,15 +78,16 @@ export type Data = {
   tasks: Task[];
   routines: Routine[];
   focus: Focus | null;
-  parking: { id: string; title: string }[];
+  parking: Thought[];
   reflections: Reflection[];
   rewards: Record<string, number>;
   savedVerses: string[];
   snoozes: Snooze[];
   lastSeen: Day | null;
   welcomeDismissedOn: Day | null;
-  garden: { blooms: Day[]; earnedTasks: string[]; carrots: number };
+  garden: { blooms: Day[]; earnedTasks: string[]; carrots: number; bundles: number; focusRemainderMs: number };
   verseHistory: Record<string, string>;
+  notices: Notice[];
 };
 
 export const supportGoals = ['Leichter anfangen', 'Ans Erinnern denken', 'Routinen aufbauen', 'Zeit besser einschätzen'];
@@ -93,6 +104,7 @@ export const defaultSettings: Settings = {
   workdays: [1, 2, 3, 4, 5], hurdles: [],
   reminders: false, routineReminders: true, taskReminders: true, maxReminders: 3, lead: 15,
   quiet: true, quietStart: '21:00', quietEnd: '08:00', privateReminders: true,
+  dailyReminder: false, dailyReminderTime: '18:00', sound: true,
   font: 'normal', contrast: false, reduceMotion: false, faith: true,
   goatName: 'Ziegli', fur: 'vanilla', outfit: 'scarf', backdrop: 'lavender', accessory: 'none', accent: 'violet',
 };
@@ -101,7 +113,7 @@ export function emptyData(): Data {
   return {
     version: 1, onboarded: false, settings: { ...defaultSettings }, tasks: [], routines: [],
     focus: null, parking: [], reflections: [], rewards: {}, savedVerses: [], snoozes: [], lastSeen: null, welcomeDismissedOn: null,
-    garden: { blooms: [], earnedTasks: [], carrots: 0 }, verseHistory: {},
+    garden: { blooms: [], earnedTasks: [], carrots: 0, bundles: 0, focusRemainderMs: 0 }, verseHistory: {}, notices: [],
   };
 }
 
@@ -112,7 +124,12 @@ export function restoreData(raw: string): Data {
   }
   const { goal, ...settings } = (saved.settings ?? {}) as Partial<Settings> & { goal?: string };
   const goals = settings.goals ?? (goal === 'Von allem etwas' ? supportGoals : goal ? [goal] : []);
-  return { ...emptyData(), ...saved, version: 1, settings: { ...defaultSettings, ...settings, goals } };
+  const defaults = emptyData();
+  const focus = saved.focus && saved.focus.creditedMs == null
+    ? { ...saved.focus, creditedMs: Math.max(0, saved.focus.minutes * 60_000 - remainingMs(saved.focus, Date.now())) }
+    : saved.focus ?? null;
+  return { ...defaults, ...saved, version: 1, focus,
+    garden: { ...defaults.garden, ...saved.garden }, settings: { ...defaultSettings, ...settings, goals } };
 }
 
 let serial = 0;
@@ -218,6 +235,13 @@ export function updateTask(data: Data, task: Task): Data {
   };
 }
 
+export function toggleTaskDone(data: Data, id: string): Data {
+  const task = data.tasks.find((item) => item.id === id);
+  if (!task) return data;
+  const updated = updateTask(data, { ...task, done: !task.done });
+  return task.done ? updated : award(updated, `done:${task.id}`);
+}
+
 export function rescheduleTask(data: Data, task: Task, day: Day): Data {
   const next = updateTask(data, { ...task, due: day, priority: null, skippedOn: null });
   return award({ ...next, focus: next.focus?.taskId === task.id ? null : next.focus }, `plan:${task.id}:${day}`);
@@ -266,7 +290,7 @@ export function remainingMs(focus: Focus, now: number) {
 
 export function newFocus(taskId: string | null, minutes: number, now: number, running = true): Focus {
   const duration = minutes * 60_000;
-  return { taskId, minutes, remaining: duration, endsAt: running ? now + duration : null };
+  return { taskId, minutes, remaining: duration, endsAt: running ? now + duration : null, creditedMs: 0 };
 }
 
 export function pauseFocus(focus: Focus, now: number): Focus {

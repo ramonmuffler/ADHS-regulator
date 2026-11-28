@@ -1,11 +1,14 @@
 import { createContext, useContext } from 'react';
-import type { Data, Day, Settings, Tab } from './model';
+import type { Data, Day, FocusSubject, Settings, Tab } from './model';
+import type { HelpTopic } from './Help';
 
 export type Route =
   | { name: 'task'; id?: string; kind?: 'task' | 'appointment'; date?: Day }
   | { name: 'routine'; id: string; date?: Day }
   | { name: 'routineEdit'; id?: string }
-  | { name: 'review' | 'settings' | 'verses' | 'onboarding' | 'capture' | 'calendar' | 'meadow' };
+  | { name: 'help'; topic: HelpTopic }
+  | { name: 'thought'; id: string }
+  | { name: 'review' | 'settings' | 'verses' | 'onboarding' | 'capture' | 'calendar' | 'meadow' | 'customize' | 'notices' };
 
 export type ReminderStatus = 'ok' | 'denied' | 'unsupported' | 'error';
 
@@ -15,13 +18,15 @@ export type AppContext = {
   now: Date;
   calendarDay: Day;
   setCalendarDay: (day: Day) => void;
+  calendarMode: 'day' | 'week';
+  setCalendarMode: (mode: 'day' | 'week') => void;
   update: (change: (previous: Data) => Data) => void;
   changeSettings: (patch: Partial<Settings>) => void;
   reset: () => Promise<void>;
   selectTab: (tab: Tab) => void;
   open: (route: Route) => void;
   back: () => void;
-  startFocus: (taskId: string | null, minutes?: number) => void;
+  startFocus: (target: string | FocusSubject | null, minutes?: number) => void;
   toast: (message: string) => void;
   welcome: boolean;
   dismissWelcome: () => void;

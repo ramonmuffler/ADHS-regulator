@@ -3,6 +3,7 @@ import { Linking, View } from 'react-native';
 import { useApp } from './context';
 import { exportData } from './export-data';
 import { DayPreferences, DifficultyChoices, DisplayPreferences, GoalChoices, ReminderPreferences, SavedTimePair } from './Preferences';
+import { TimePicker } from './TimePicker';
 import { Button, Card, Message, Screen, Section, Text, Toggle, confirmAction, styles } from './ui';
 
 export function SettingsScreen() {
@@ -43,6 +44,10 @@ export function SettingsScreen() {
             {reminderStatus === 'error' && <Message>Die Erinnerungen konnten gerade nicht aktualisiert werden.</Message>}
           </>}
         <ReminderPreferences settings={settings} change={changeSettings} />
+        <Toggle label="Täglicher Check-in" value={settings.dailyReminder}
+          onChange={(dailyReminder) => changeSettings({ dailyReminder })} hint="Eine kurze Einladung, bei Ziegli vorbeizuschauen." />
+        {settings.dailyReminder && <TimePicker label="Check-in-Zeit" value={settings.dailyReminderTime}
+          onChange={(dailyReminderTime) => changeSettings({ dailyReminderTime })} />}
         <Toggle label="Ruhezeit" value={settings.quiet} onChange={(quiet) => changeSettings({ quiet })}
           hint="Während dieser Zeit plant die App keine Hinweise." />
         {settings.quiet && <SavedTimePair start={settings.quietStart} end={settings.quietEnd}
@@ -51,7 +56,9 @@ export function SettingsScreen() {
           onChange={(privateReminders) => changeSettings({ privateReminders })} hint="Aufgaben- und Routinenamen bleiben verborgen." />
       </Card>
     </Section>
-    <Section title="Darstellung"><Card><DisplayPreferences settings={settings} change={changeSettings} /></Card></Section>
+    <Section title="Darstellung und Ton"><Card><DisplayPreferences settings={settings} change={changeSettings} />
+      <Toggle label="Zieglis Stimme und Knabbergeräusche" value={settings.sound} onChange={(sound) => changeSettings({ sound })} />
+    </Card></Section>
     <Section title="Mein Alltag">
       <Card>
         <Text variant="label">Was soll leichter werden?</Text>

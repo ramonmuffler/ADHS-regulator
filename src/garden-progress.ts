@@ -10,6 +10,8 @@ const flowerColors = [
   { petal: '#94D4BB', shadow: '#5AA788', center: '#FDF0A3' },
 ];
 
+export const minimumBloomTasks = 4;
+
 export function flowerForDay(day: Day) {
   const ordinal = dayNumber(day);
   const color = flowerColors[((ordinal % flowerColors.length) + flowerColors.length) % flowerColors.length];
@@ -25,7 +27,8 @@ export function gardenTasks(tasks: Task[], day: Day) {
 export function gardenProgress(tasks: Task[], day: Day) {
   const entries = gardenTasks(tasks, day);
   const done = entries.filter((task) => task.done).length;
-  return { done, total: entries.length, ratio: entries.length ? done / entries.length : 0 };
+  const required = Math.max(minimumBloomTasks, entries.length);
+  return { done, total: entries.length, required, ratio: done / required };
 }
 
 export function creditTaskProgress(previous: Data, next: Data, day: Day): Data {
@@ -34,21 +37,20 @@ export function creditTaskProgress(previous: Data, next: Data, day: Day): Data {
   let earned = 0;
   const tasks = next.tasks.map((task) => {
     const prior = before.get(task.id);
-    if (task.kind !== 'task') return task;
     if (prior?.done && task.done) {
       return prior.completedOn === task.completedOn ? task : { ...task, completedOn: prior.completedOn };
     }
     if (!prior?.done && !task.done) return task;
     if (!task.done) return { ...task, completedOn: null };
-    if (!earnedTasks.has(task.id)) {
+    if (task.kind === 'task' && !earnedTasks.has(task.id)) {
       earnedTasks.add(task.id);
       earned += 1;
     }
     return { ...task, completedOn: day };
   });
   const { done, total } = gardenProgress(tasks, day);
-  const bloom = total > 0 && done === total && !next.garden.blooms.includes(day)
-    && tasks.some((task) => task.completedOn === day);
+  const bloom = done >= minimumBloomTasks && done === total && !next.garden.blooms.includes(day)
+    && tasks.some((task) => task.kind === 'task' && task.completedOn === day);
   if (!bloom && !earned && tasks.every((task, index) => task === next.tasks[index])) return next;
   return {
     ...next, tasks,
@@ -58,7 +60,7 @@ export function creditTaskProgress(previous: Data, next: Data, day: Day): Data {
   };
 }
 
-export function feedCarrot(data: Data): Data {
-  if (data.garden.carrots < 1) return data;
-  return { ...data, garden: { ...data.garden, carrots: data.garden.carrots - 1 } };
+export function feedCarrot(data: Data, kind: 'carrots' | 'bundles' = 'carrots'): Data {
+  if (data.garden[kind] < 1) return data;
+  return { ...data, garden: { ...data.garden, [kind]: data.garden[kind] - 1 } };
 }

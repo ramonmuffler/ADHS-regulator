@@ -1,0 +1,33 @@
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useApp } from './context';
+import { Goat, goatBackdrops } from './Goat';
+import { InfoButton } from './Help';
+import { GoatPreferences } from './Preferences';
+import { Card, Screen, Text, colors, styles } from './ui';
+
+export function CustomizeScreen() {
+  const { data, changeSettings } = useApp();
+  const { height } = useWindowDimensions();
+  const settings = data.settings;
+  return <View style={local.screen}>
+    <View style={local.previewFrame}>
+      <View style={styles.between}>
+        <Text variant="section" accessibilityRole="header" style={styles.flex}>Ziegli gestalten</Text>
+        <InfoButton topic="customize" />
+      </View>
+      <Card style={[local.preview, { backgroundColor: goatBackdrops[settings.backdrop] }]}>
+        <Goat settings={settings} size={height < 650 ? 100 : 126} scene animate />
+      </Card>
+    </View>
+    <Screen>
+      <Card><GoatPreferences settings={settings} change={changeSettings} /></Card>
+    </Screen>
+  </View>;
+}
+
+const local = StyleSheet.create({
+  screen: { flex: 1 },
+  previewFrame: { width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 18, paddingTop: 8, gap: 9,
+    backgroundColor: colors.bg, borderBottomWidth: 1, borderBottomColor: colors.stroke, paddingBottom: 10 },
+  preview: { alignItems: 'center', justifyContent: 'center', padding: 3 },
+});

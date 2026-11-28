@@ -15,3 +15,8 @@ export function calendarDays(month: Day): Day[] {
   const cells = Math.ceil((offset + count) / 7) * 7;
   return Array.from({ length: cells }, (_, index) => addDays(first, index - offset));
 }
+
+export function weekDays(day: Day): Day[] {
+  const offset = (dateAt(day).getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, index) => addDays(day, index - offset));
+}

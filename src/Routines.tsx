@@ -1,25 +1,37 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useApp } from './context';
+import { InfoButton } from './Help';
+import { TimePicker } from './TimePicker';
 import { addDays, formatDay, id, moveRoutine, newRoutine, routineOn, routineProgress, setRoutine, toggleRoutineStep,
-  validTime, weekdays, whenLabel, type Day, type Routine } from './model';
+  validTime, whenLabel, type Day, type Routine } from './model';
 import { Button, Card, CheckRow, Days, Field, IconButton, LinkCard, Message, Progress, Screen, Section, SymbolTile,
   Text, Toggle, colors, confirmAction, styles } from './ui';
 
 export function Routines() {
   const { data, today, open } = useApp();
-  return <Screen title="Routinen" subtitle="Checklisten, die sich deinem Tag anpassen.">
+  return <Screen title="Routinen" subtitle="Öffne eine Routine, um ihre Schritte abzuhaken." right={<InfoButton topic="routines" />}>
     <Button label="Routine erstellen" icon="plus" onPress={() => open({ name: 'routineEdit' })} />
     {data.routines.length > 0 ? data.routines.map((routine) => {
       const log = routine.log[today];
-      const detail = log?.status === 'moved' ? `Auf ${whenLabel(log.movedTo!, today).toLowerCase()} verschoben`
-        : log?.status === 'skipped' ? 'Heute ausgelassen'
-          : routineOn(routine, today) ? `${routineProgress(routine, today)} von ${routine.steps.length} Schritten`
-            : weekdays.filter((day) => routine.days.includes(day.id)).map((day) => day.name).join(', ');
-      return <LinkCard key={routine.id} icon="repeat" tint="mint" title={routine.title}
-        detail={[routine.time, detail].filter(Boolean).join(' · ')} onPress={() => open({ name: 'routine', id: routine.id })} />;
+      const status = routineStatus(routine, today);
+      const detail = log?.movedTo ? `Auf ${whenLabel(log.movedTo, today).toLowerCase()} verschoben` : status.label;
+      return <LinkCard key={routine.id} icon={status.icon} tint={status.tint} title={routine.title}
+        detail={[detail, routine.time, 'progress' in status ? status.progress : null].filter(Boolean).join(' · ')}
+        onPress={() => open({ name: 'routine', id: routine.id })} />;
     }) : <Card tint="mint"><Text>Beginne mit einem Ablauf, den du im Alltag öfter brauchst.</Text></Card>}
   </Screen>;
+}
+
+export function routineStatus(routine: Routine, day: Day) {
+  const log = routine.log[day];
+  const progress = routineProgress(routine, day);
+  if (log?.status === 'skipped') return { label: 'Ausgelassen', icon: 'minus-circle', tint: 'lavender' } as const;
+  if (log?.status === 'moved') return { label: 'Verschoben', icon: 'arrow-right', tint: 'sky' } as const;
+  if (!routineOn(routine, day)) return { label: 'Nicht geplant', icon: 'calendar', tint: 'lavender' } as const;
+  if (routine.steps.length && progress === routine.steps.length) return { label: 'Erledigt', icon: 'check-circle', tint: 'mint' } as const;
+  return { label: progress ? 'Angefangen' : 'Offen', icon: 'circle', tint: progress ? 'butter' : 'rose',
+    progress: `${progress} von ${routine.steps.length} Schritten` } as const;
 }
 
 export function RoutineDetails({ routineId, date }: { routineId: string; date?: Day }) {
@@ -127,8 +139,7 @@ export function RoutineEditor({ routineId }: { routineId?: string }) {
     <Card>
       <Field label="Name" value={draft.title} onChangeText={(title) => patch({ title })} maxLength={100} placeholder="Zum Beispiel Feierabend" />
       <View style={styles.section}><Text variant="label">Wochentage</Text><Days value={draft.days} onChange={(days) => patch({ days })} /></View>
-      <Field label="Uhrzeit (HH:MM)" optional value={draft.time ?? ''} onChangeText={(time) => patch({ time })}
-        maxLength={5} placeholder="08:00" autoCorrect={false} />
+        <TimePicker label="Uhrzeit" optional value={draft.time} onChange={(time) => patch({ time: time || null })} />
       {!!draft.time && <Toggle label="Lokal erinnern" value={draft.remind} onChange={(remind) => patch({ remind })} />}
     </Card>
     <Section title="Schritte">

@@ -4,7 +4,6 @@ import { useApp } from './context';
 import { GoatSpeech } from './Garden';
 import { Goat } from './Goat';
 import { rewardsTotal } from './model';
-import { GoatPreferences } from './Preferences';
 import { Button, Card, Chip, IconButton, LinkCard, Screen, Section, SymbolTile, Text, Toggle, colors, styles } from './ui';
 import { dailyVerse, nextFeelingVerse, translation, verseCategories, verseLicense, verseSource, verses, type Verse, type VerseCategory } from './verses';
 
@@ -30,9 +29,8 @@ export function Profile() {
         <Text variant="small" tone="mintInk">Fürs Anfangen, Neuplanen und Wiederkommen.</Text>
       </View>
     </Card>
-    <Section title="Ziegli gestalten">
-      <Card><GoatPreferences settings={settings} change={changeSettings} /></Card>
-    </Section>
+    <LinkCard title="Ziegli gestalten" detail="Kleidung, Fell, Farben und Accessoires" icon="edit-3" tint="rose"
+      onPress={() => open({ name: 'customize' })} />
     {settings.faith && <Section title="Bibelverse">
         <VerseCard verse={todayVerse} title="Vers des Tages" />
         <LinkCard title="I need a verse" detail="Verse nach Gefühl" icon="book-open" onPress={() => open({ name: 'verses' })} />

@@ -41,6 +41,13 @@ export function plannedReminders(data: Data, now: Date): Reminder[] {
       }
     }
   }
+  if (settings.dailyReminder) {
+    for (let offset = 0; offset < horizonDays; offset++) {
+      const day = addDays(today, offset);
+      add({ id: `today-${day}`, target: 'today', at: dateAt(day, settings.dailyReminderTime).getTime(),
+        title: 'Ein kleiner Check-in', body: 'Schau bei Ziegli vorbei und wähle deinen nächsten Schritt.', canSnooze: false });
+    }
+  }
   const byDay: Record<string, number> = {};
   const normal = candidates.sort((a, b) => a.at - b.at).filter((candidate) => {
     const day = dayOf(new Date(candidate.at));

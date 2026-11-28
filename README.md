@@ -6,14 +6,15 @@ Eine iPhone- und Android-App zur Alltagsorganisation. Sie hilft, Aufgaben festzu
 
 - Sieben überspringbare Einrichtungsschritte. Bei «Was soll leichter werden?» kannst du mehrere Hilfen auswählen.
 - Tagesübersicht mit bis zu drei selbst gewählten Prioritäten, nächstem Termin samt Zeitpuffer, nächster Routine, Schnelleingabe und Tagesabschluss.
-- Inbox, Aufgaben mit Fälligkeit, Terminverwaltung, bis zu sechs editierbare Schritte pro Aufgabe, Verschieben und Auslassen.
-- Direkter Zwei-Minuten-Start, pausierbarer Fokus-Timer mit eigener Dauer und ein Parkplatz für Gedanken.
-- Wiederkehrende Checklisten nach Wochentag. Fortschritt, Auslassen und einmaliges Verschieben gelten jeweils für den betreffenden Tag.
-- Der Kalender zeigt Aufgaben, Termine und Routinen am ausgewählten Tag. Du kannst vom Kalender aus Aufgaben und Termine für dieses Datum anlegen.
-- Auf **Heute** wächst die Tagesblume mit jeder erledigten Aufgabe. Es zählen die Aufgaben, die du für heute geplant, als Priorität gesetzt oder heute erledigt hast. Wenn alle erledigt sind, landet eine kleine Blume auf der Wiese. Jede neu erledigte Aufgabe bringt eine Karotte, die erste Blüte des Tages zwei weitere. Über **Ziegli gross ansehen** kommst du zur Wiese und kannst das Ziegli füttern.
-- Im Profil änderst du Name, Fell, Kleidung, Farbe, Accessoire und Hintergrund. Schrittpunkte würdigen Anfangen, Umplanen und Wiederkommen. Gesammelte Blumen bleiben erhalten, auch wenn du später den Tagesplan anpasst.
+- Aufgaben und Termine direkt in den Listen abhaken. In den Details kannst du bis zu sechs Schritte festhalten und Einträge verschieben oder auslassen. Uhrzeiten wählst du per Schnellwahl oder über Stunden und Minuten.
+- Pausierbarer Fokus-Timer für eine Aufgabe, eine Routine, einen geparkten Gedanken oder freien Fokus. Du kannst das Ziel wechseln. Für Gedanken gibt es eigene Notizen und die Übersicht **Nachgedacht**.
+- Wiederkehrende Checklisten nach Wochentag mit sichtbarem Status. Fortschritt, Auslassen und einmaliges Verschieben gelten für den betreffenden Tag.
+- Im Kalender kannst du zwischen Tages- und Wochenagenda wechseln. Beide zeigen Routinen samt Status, geplante Einträge und erledigte Aufgaben. Wähle im Monatskalender darunter ein Datum, um direkt hinzuspringen.
+- Die Tagesblume wird beim Abhaken einer Aufgabe gegossen. Für eine Blume auf der Wiese braucht es mindestens vier erledigte Aufgaben und alles, was für heute geplant ist. Erledigte Inbox-Aufgaben zählen mit. Jede erstmals erledigte Aufgabe bringt eine Karotte, die Tagesblüte zwei weitere.
+- In **Wiese öffnen** kannst du Ziegli füttern. Je fünf aktive Fokusminuten gibt ein ganzes Rüeblibündel. Kurze Sitzungen zählen zusammen. Beim Füttern gibt es Knuspergeräusche, Herzen und beim Bündel den Spruch «Ich liebe Rüeblis!». Für die Stimme nutzt die App die Sprachausgabe des Geräts und bevorzugt Deutsch (Schweiz), falls eine entsprechende Stimme installiert ist.
+- Unter **Profil → Ziegli gestalten** bleibt Ziegli beim Ausprobieren von Kleidung, Farben und Accessoires sichtbar. Gesammelte Blumen bleiben erhalten, auch wenn du später den Tagesplan anpasst. Die Info-Schaltflächen erklären die jeweilige Ansicht.
 - Das Ziegli zeigt den Vers des Tages in einer Sprechblase. Im Bereich **I need a verse** wechselt der Vers bei jedem Antippen eines Gefühls. Neue Profile zeigen Bibelverse standardmässig an. Im Profil kannst du sie jederzeit ausschalten. Die Verse stammen aus der gemeinfreien Lutherbibel 1912 und stehen mit Referenz, Übersetzung und Kapitelquelle in der App. [eBible.org und Nutzungsrechte](https://ebible.org/find/details.php?id=deu1912)
-- Lokale Erinnerungen, Ruhezeiten, neutrale Sperrbildschirmtexte, vergrösserbare Schrift, höherer Kontrast und reduzierte Bewegung. Export und Löschen stehen unter **Einstellungen → Datenschutz** zur Verfügung.
+- Über die Glocke auf **Heute** öffnest du Mitteilungen zu Blumen, Fokus und Rüeblibündeln. Auf dem Handy lassen sich lokale Erinnerungen und ein täglicher Check-in mit Ruhezeiten und neutralen Sperrbildschirmtexten einschalten. Schriftgrösse, Kontrast, reduzierte Bewegung und Geräusche lassen sich anpassen. Export und Löschen stehen unter **Einstellungen → Datenschutz** zur Verfügung.
 
 ## Projekt starten
 

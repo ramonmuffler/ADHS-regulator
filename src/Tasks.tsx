@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useApp } from './context';
-import { addDays, award, id, newTask, priorities, rescheduleTask, updateTask, validDay, validTime, whenLabel,
+import { InfoButton } from './Help';
+import { addDays, award, id, newTask, priorities, rescheduleTask, toggleTaskDone, updateTask, validDay, validTime, whenLabel,
   type Task } from './model';
-import { Button, Card, Chip, CheckRow, Field, Icon, IconButton, Message, Screen, Section, SymbolTile,
+import { TimePicker } from './TimePicker';
+import { Button, Card, Chip, CheckRow, Field, Icon, IconButton, Message, Screen, Section,
   Text, confirmAction, styles } from './ui';
 
 type Filter = 'Offen' | 'Inbox' | 'Termine' | 'Erledigt';
@@ -34,7 +36,7 @@ export function Tasks() {
     toast('In deiner Inbox gespeichert.');
   }
 
-  return <Screen title="Aufgaben" subtitle="Erfassen, sortieren und klein anfangen.">
+  return <Screen title="Aufgaben" subtitle="Hake Aufgaben und Termine direkt ab. Tippe auf den Titel, um Details zu bearbeiten." right={<InfoButton topic="tasks" />}>
     <Card>
       <Field label="Schneller Eintrag" value={draft} onChangeText={setDraft} maxLength={150} placeholder="Eine Aufgabe festhalten"
         returnKeyType="done" onSubmitEditing={capture} />
@@ -54,22 +56,26 @@ export function Tasks() {
   </Screen>;
 }
 
-function TaskRow({ task }: { task: Task }) {
-  const { today, open } = useApp();
+export function TaskRow({ task, showDate = true, hint }: { task: Task; showDate?: boolean; hint?: string }) {
+  const { today, open, update } = useApp();
   const appointment = task.kind === 'appointment';
   const details = [
-    task.due ? whenLabel(task.due, today) : 'Inbox', task.time,
+    showDate && (task.due ? whenLabel(task.due, today) : 'Inbox'), task.time,
+    appointment ? 'Termin' : 'Aufgabe',
+    task.done ? 'Erledigt' : task.skippedOn === today ? 'Ausgelassen' : null,
     task.priority === today ? 'Priorität' : null,
     task.steps.length ? `${task.steps.filter((step) => step.done).length}/${task.steps.length} Schritte` : null,
   ].filter(Boolean).join(' · ');
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${task.title}, ${details}`}
-    onPress={() => open({ name: 'task', id: task.id })} style={({ pressed }) => pressed && styles.pressed}>
-    <Card style={styles.between}>
-      <SymbolTile icon={task.done ? 'check' : appointment ? 'calendar' : 'check-square'} tint={appointment ? 'peach' : 'lavender'} />
-      <View style={styles.flex}><Text variant="label">{task.title}</Text><Text variant="small" tone="muted">{details}</Text></View>
+  return <Card tint={task.done ? 'mint' : appointment ? 'peach' : 'paper'} style={styles.between}>
+    <IconButton name={task.done ? 'check-square' : 'square'} label={`${task.title} ${task.done ? 'wieder öffnen' : 'abhaken'}`}
+      onPress={() => update((previous) => toggleTaskDone(previous, task.id))} />
+    <Pressable accessibilityRole="button" accessibilityLabel={[task.title, details, hint, 'Details öffnen'].filter(Boolean).join(', ')}
+      onPress={() => open({ name: 'task', id: task.id })} style={({ pressed }) => [styles.flex, styles.between, pressed && styles.pressed]}>
+      <View style={styles.flex}><Text variant="label">{task.title}</Text><Text variant="small" tone="muted">{details}</Text>
+        {hint && <Text variant="small" tone="muted">{hint}</Text>}</View>
       <Icon name="chevron-right" size={18} />
-    </Card>
-  </Pressable>;
+    </Pressable>
+  </Card>;
 }
 
 export function TaskEditor({ taskId, kind = 'task', initialDate }: { taskId?: string; kind?: Task['kind']; initialDate?: string }) {
@@ -179,8 +185,7 @@ export function TaskEditor({ taskId, kind = 'task', initialDate }: { taskId?: st
         </View>
         <Field label="Datum (JJJJ-MM-TT)" value={draft.due ?? ''} onChangeText={(due) => patch({ due })} maxLength={10}
           autoCapitalize="none" autoCorrect={false} placeholder={today} />
-        <Field label="Uhrzeit (HH:MM)" value={draft.time ?? ''} onChangeText={(time) => patch({ time })} maxLength={5}
-          autoCapitalize="none" autoCorrect={false} placeholder="09:30" optional={!appointment} />
+        <TimePicker label="Uhrzeit" value={draft.time} onChange={(time) => patch({ time: time || null })} optional={!appointment} />
         {!!draft.time && <CheckRow label="Lokal erinnern" checked={draft.remind} onPress={() => patch({ remind: !draft.remind })} />}
         {((!!draft.time && draft.remind) || appointment) && <View style={styles.section}>
           <Text variant="label">{appointment ? 'Puffer zum Losgehen' : 'Vorlaufzeit'}</Text>

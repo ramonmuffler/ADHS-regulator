@@ -1,14 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { creditTaskProgress } from './garden-progress';
-import { dayOf, emptyData, restoreData, type Data } from './model';
+import { addNotice, settleFocus } from './activity';
+import { creditTaskProgress, gardenProgress } from './garden-progress';
+import { dayOf, emptyData, id, restoreData, type Data, type Day } from './model';
 
 const storageKey = 'adhs-regulator:v1';
+export type WateringEvent = { id: string; day: Day; ratio: number; bloom: boolean };
 
 export function useStore() {
   const [data, setData] = useState<Data | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [saveError, setSaveError] = useState(false);
+  const [watering, setWatering] = useState<WateringEvent | null>(null);
   const current = useRef<Data | null>(null);
   const pending = useRef(Promise.resolve());
   const generation = useRef(0);
@@ -43,9 +46,22 @@ export function useStore() {
   const update = useCallback((change: (previous: Data) => Data) => {
     if (!current.current) return;
     const previous = current.current;
-    const changed = change(previous);
+    const now = Date.now();
+    const day = dayOf(new Date(now));
+    const settled = settleFocus(previous, now);
+    const changed = change(settled);
     if (changed === previous) return;
-    const next = changed.tasks === previous.tasks ? changed : creditTaskProgress(previous, changed, dayOf());
+    let next = changed;
+    if (changed.tasks !== previous.tasks) {
+      next = creditTaskProgress(previous, changed, day);
+      const bloom = next.garden.blooms.includes(day) && !previous.garden.blooms.includes(day);
+      const completed = new Set(previous.tasks.filter((task) => task.done).map((task) => task.id));
+      if (bloom || next.tasks.some((task) => task.kind === 'task' && task.done && !completed.has(task.id))) {
+        setWatering({ id: id(), day, ratio: gardenProgress(next.tasks, day).ratio, bloom });
+      }
+      if (bloom) next = addNotice(next, { id: `bloom:${day}`, at: now,
+        title: 'Deine Blume ist auf der Wiese', detail: 'Du hast mindestens vier Aufgaben und alles Geplante für heute geschafft.' });
+    }
     current.current = next;
     setData(next);
     void write(next);
@@ -56,6 +72,7 @@ export function useStore() {
     // Reset is queued behind all edits so a delayed write cannot restore deleted data.
     current.current = next;
     setData(next);
+    setWatering(null);
     await write(next, true);
   }, [write]);
 
@@ -63,5 +80,6 @@ export function useStore() {
     if (current.current) void write(current.current);
   }, [write]);
 
-  return { data, loadError, saveError, load, update, reset, retrySave };
+  const dismissWatering = useCallback(() => setWatering(null), []);
+  return { data, loadError, saveError, watering, dismissWatering, load, update, reset, retrySave };
 }

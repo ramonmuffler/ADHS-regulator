@@ -64,6 +64,20 @@ export function CarrotArt({ size = 54 }: { size?: number }) {
   </View>;
 }
 
+export function CarrotBundleArt({ size = 62 }: { size?: number }) {
+  return <View aria-hidden pointerEvents="none" style={{ width: size, height: size }}>
+    {[-31, -5, 21].map((angle, index) => <View key={angle} style={{ position: 'absolute',
+      top: size * (index === 1 ? 0 : .09), left: size * (.03 + index * .21), transform: [{ rotate: `${angle}deg` }] }}>
+      <CarrotArt size={size * .56} />
+    </View>)}
+    <View style={{ position: 'absolute', top: size * .41, left: size * .23, width: size * .55,
+      height: size * .09, borderRadius: size, backgroundColor: '#AD3979', transform: [{ rotate: '7deg' }] }} />
+    {[-29, 39].map((angle) => <View key={angle} style={{ position: 'absolute', top: size * .38,
+      left: size * (angle < 0 ? .42 : .52), width: size * .16, height: size * .115, borderRadius: size,
+      backgroundColor: '#F274AC', transform: [{ rotate: `${angle}deg` }] }} />)}
+  </View>;
+}
+
 const art = StyleSheet.create({
   leaf: { position: 'absolute', borderTopLeftRadius: 30, borderBottomRightRadius: 30, backgroundColor: '#65A777',
     transform: [{ rotate: '24deg' }] },
