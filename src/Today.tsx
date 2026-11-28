@@ -1,17 +1,17 @@
 import { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useApp } from './context';
-import { Goat } from './Goat';
+import { HomeGoat, TodayFlower } from './Garden';
+import { gardenTasks } from './garden-progress';
 import { award, dateAt, focusCandidate, formatDay, newTask, nextAppointment, priorities, remainingMs, routineOn,
-  routineProgress, updateTask, whenLabel } from './model';
+  routineProgress, updateTask, whenLabel, type Task } from './model';
 import { Button, Card, CheckRow, Field, IconButton, LinkCard, Progress, Screen, Section, SymbolTile,
   Text, colors, styles } from './ui';
 
 export function Today() {
-  const { data, today, now, update, open, selectTab, startFocus, welcome, dismissWelcome } = useApp();
-  const { width, fontScale } = useWindowDimensions();
-  const showGoat = width >= 350 && fontScale <= 1.25 && data.settings.font === 'normal';
+  const { data, today, now, open, selectTab, startFocus, welcome, dismissWelcome } = useApp();
   const picks = priorities(data, today);
+  const otherTasks = gardenTasks(data.tasks, today).filter((task) => !picks.some((pick) => pick.id === task.id));
   const candidate = focusCandidate(data, today);
   const step = candidate?.steps.find((item) => !item.done)?.title ?? candidate?.title;
   const appointment = nextAppointment(data.tasks, now);
@@ -25,7 +25,7 @@ export function Today() {
   const departLabel = depart && lead > 0
     ? (depart <= now ? 'Zeit zum Losgehen oder Bereitmachen' : `Bereitmachen ab ${depart.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })}`)
     : undefined;
-  const focusText = step ?? emptyFocusCopy(data.settings.goal, data.settings.hurdles);
+  const focusText = step ?? emptyFocusCopy(data.settings.goals, data.settings.hurdles);
   const completedReview = data.reflections.some((item) => item.day === today);
 
   return <Screen>
@@ -36,8 +36,8 @@ export function Today() {
         <Text variant="small" tone="muted">{rhythmLabel}</Text>
       </View>
       <View style={styles.row}>
-        <IconButton name="plus" label="Schnell erfassen" onPress={() => open({ name: 'capture' })} />
-        <IconButton name="sliders" label="Einstellungen" onPress={() => open({ name: 'settings' })} />
+        <IconButton name="plus" label="Schnell erfassen" style={local.captureShortcut} onPress={() => open({ name: 'capture' })} />
+        <IconButton name="calendar" label="Kalender öffnen" style={local.calendarShortcut} onPress={() => open({ name: 'calendar' })} />
       </View>
     </View>
 
@@ -47,13 +47,12 @@ export function Today() {
       <Button tone="secondary" label="Mit heute starten" icon="arrow-right" onPress={dismissWelcome} />
     </Card>}
 
+    <HomeGoat />
+
     <Card tint="dark" style={local.hero}>
-      <View style={styles.between}>
-        <View style={styles.flex}>
-          <Text variant="hero" tone="paper">Ein kleiner Schritt reicht.</Text>
-          <Text variant="small" tone="lavender" style={local.heroSupport}>{focusText}</Text>
-        </View>
-        {showGoat && <Goat settings={data.settings} size={92} decorative />}
+      <View style={styles.flex}>
+        <Text variant="section" tone="paper">Ein kleiner Schritt reicht.</Text>
+        <Text variant="small" tone="lavender" style={local.heroSupport}>{focusText}</Text>
       </View>
       <Button tone="light" icon="play" label={currentFocus
         ? remainingMs(currentFocus, now.getTime()) === 0 ? 'Fokus ansehen' : 'Zum Fokus'
@@ -62,24 +61,23 @@ export function Today() {
     </Card>
 
     <Section title="Meine Prioritäten" action={picks.length > 0 && <Text variant="small" tone="muted">{picks.length} / 3</Text>}>
-      {picks.length ? <Card style={local.priorities}>
-        {picks.map((task) => <View key={task.id} style={styles.between}>
-          <View style={styles.flex}><CheckRow label={task.title} checked={task.done}
-            onPress={() => update((previous) => {
-              const next = updateTask(previous, { ...task, done: !task.done });
-              return task.done ? next : award(next, `done:${task.id}`);
-            })} /></View>
-          <IconButton name="chevron-right" label={`${task.title} bearbeiten`} onPress={() => open({ name: 'task', id: task.id })} />
-        </View>)}
-      </Card> : <LinkCard icon="star" title="Prioritäten auswählen" detail="Bis zu drei Aufgaben für heute."
+      {picks.length ? <Card tint="rose" style={local.priorities}>
+        {picks.map((task) => <TodayTask key={task.id} task={task} />)}
+      </Card> : <LinkCard tint="rose" icon="star" title="Prioritäten auswählen" detail="Öffne eine Aufgabe und markiere sie als Priorität."
         onPress={() => selectTab('tasks')} />}
     </Section>
+    {otherTasks.length > 0 && <Section title="Weitere Aufgaben heute">
+      <Card style={local.priorities}>{otherTasks.map((task) => <TodayTask key={task.id} task={task} />)}</Card>
+    </Section>}
+    <TodayFlower />
 
     <Section title="Schnell erfassen">
       <CaptureForm />
     </Section>
 
     <Section title="Als Nächstes">
+      <LinkCard tint="sky" icon="calendar" title="Kalender" detail="Aufgaben, Termine und Routinen nach Datum."
+        onPress={() => open({ name: 'calendar' })} />
       {appointment ? <LinkCard tint="peach" icon="calendar" title={appointment.title}
         detail={`${whenLabel(appointment.due!, today)} · ${appointment.time}${departLabel ? `\n${departLabel}` : ''}`}
         onPress={() => open({ name: 'task', id: appointment.id })} /> :
@@ -100,11 +98,20 @@ export function Today() {
         onPress={() => selectTab('routines')} />}
     </Section>
 
-    {data.settings.faith && <LinkCard icon="book-open" title="I need a verse" detail="Ein Vers für das, was dich gerade bewegt."
-      onPress={() => open({ name: 'verses' })} />}
     <LinkCard icon="moon" title={completedReview ? 'Tagesabschluss ansehen' : 'Tag abschliessen'}
       detail="Ein kurzer Blick auf deinen Tag." onPress={() => open({ name: 'review' })} />
   </Screen>;
+}
+
+function TodayTask({ task }: { task: Task }) {
+  const { open, update } = useApp();
+  return <View style={styles.between}>
+    <View style={styles.flex}><CheckRow label={task.title} checked={task.done} onPress={() => update((previous) => {
+      const next = updateTask(previous, { ...task, done: !task.done });
+      return task.done ? next : award(next, `done:${task.id}`);
+    })} /></View>
+    <IconButton name="chevron-right" label={`${task.title} bearbeiten`} onPress={() => open({ name: 'task', id: task.id })} />
+  </View>;
 }
 
 export function QuickCapture() {
@@ -131,15 +138,18 @@ function CaptureForm({ afterSave }: { afterSave?: () => void }) {
   </Card>;
 }
 
-function emptyFocusCopy(goal: string, hurdles: string[]) {
+function emptyFocusCopy(goals: string[], hurdles: string[]) {
   if (hurdles.includes('Überforderung')) return 'Nimm dir nur eine Sache vor.';
-  if (hurdles.includes('Zeit verlieren') || goal === 'Zeit besser einschätzen') return 'Der Timer macht zwei Minuten sichtbar.';
-  if (hurdles.includes('Vergessen') || goal === 'Ans Erinnern denken') return 'Halte erst einmal einen Gedanken in der Inbox fest.';
-  return 'Womit möchtest du dich zwei Minuten beschäftigen?';
+  if (hurdles.includes('Zeit verlieren') || goals.includes('Zeit besser einschätzen')) return 'Der Timer zeigt, wie viel von den zwei Minuten übrig ist.';
+  if (hurdles.includes('Vergessen') || goals.includes('Ans Erinnern denken')) return 'Halte erst einmal einen Gedanken in der Inbox fest.';
+  if (goals.includes('Routinen aufbauen')) return 'Du kannst auch mit einem Schritt aus deiner Routine anfangen.';
+  return 'Starte einen kurzen Timer für deine nächste Aufgabe.';
 }
 
 const local = StyleSheet.create({
   hero: { padding: 17, gap: 16 },
   heroSupport: { marginTop: 6 },
   priorities: { gap: 4, paddingVertical: 8 },
+  captureShortcut: { backgroundColor: colors.peach },
+  calendarShortcut: { backgroundColor: colors.sky },
 });

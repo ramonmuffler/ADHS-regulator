@@ -3,18 +3,18 @@ import { View } from 'react-native';
 import { useApp } from './context';
 import { Goat } from './Goat';
 import { newRoutine, newTask, templates, timeBefore, validTime, type Settings } from './model';
-import { DayPreferences, DifficultyChoices, DisplayPreferences, GoatPreferences, ReminderPreferences,
-  TextChoices, TimePair, goals } from './Preferences';
+import { DayPreferences, DifficultyChoices, DisplayPreferences, GoatPreferences, GoalChoices, ReminderPreferences,
+  TimePair } from './Preferences';
 import { AppearanceProvider, Button, Card, CheckRow, Message, Progress, Screen, Text, Toggle, styles } from './ui';
 
 const pages = [
-  { title: 'Was soll leichter werden?', detail: 'Wähle, womit du anfangen möchtest.' },
+  { title: 'Was soll leichter werden?', detail: 'Wähle so viele Hilfen aus, wie du magst.' },
   { title: 'Wie sieht dein Tag aus?', detail: 'Dein Rhythmus erscheint in der Tagesübersicht.' },
   { title: 'Was kommt dir in die Quere?', detail: 'Wähle, was dir bekannt vorkommt. Mehrere Antworten sind möglich.' },
   { title: 'Routinen für deinen Alltag', detail: 'Nimm eine Checkliste mit oder richte später deine eigene ein.' },
   { title: 'Deine Erinnerungen', detail: 'Du entscheidest, wann dich dein Handy erinnert.' },
   { title: 'Was liest sich gut?', detail: 'Passe die Darstellung an dich an.' },
-  { title: 'Dein Ziegli', detail: 'Mach es dir gemütlich. Bibelverse kannst du freiwillig einschalten.' },
+  { title: 'Dein Ziegli', detail: 'Gestalte dein Ziegli. Hier kannst du auch die Bibelverse ein- oder ausschalten.' },
 ];
 
 export function Onboarding({ first }: { first: boolean }) {
@@ -24,9 +24,9 @@ export function Onboarding({ first }: { first: boolean }) {
   const [chosen, setChosen] = useState<string[]>([]);
   const [starter, setStarter] = useState(false);
   const change = (patch: Partial<Settings>) => setSettings((previous) => ({ ...previous, ...patch }));
-  const starterTitle = settings.goal === 'Routinen aufbauen' ? 'Eine Routine anschauen'
-    : settings.goal === 'Ans Erinnern denken' ? 'Einen Gedanken in die Inbox schreiben'
-      : settings.goal === 'Zeit besser einschätzen' ? 'Zwei Minuten mit Timer ausprobieren' : 'Eine kleine Aufgabe auswählen';
+  const starterTitle = settings.goals.includes('Routinen aufbauen') ? 'Eine Routine anschauen'
+    : settings.goals.includes('Ans Erinnern denken') ? 'Einen Gedanken in die Inbox schreiben'
+      : settings.goals.includes('Zeit besser einschätzen') ? 'Zwei Minuten mit Timer ausprobieren' : 'Eine kleine Aufgabe auswählen';
   const valid = validTime(settings.start) && validTime(settings.end) && settings.start !== settings.end
     && (!settings.quiet || (validTime(settings.quietStart) && validTime(settings.quietEnd) && settings.quietStart !== settings.quietEnd));
 
@@ -54,7 +54,8 @@ export function Onboarding({ first }: { first: boolean }) {
   }
 
   const summary = [
-    `Dein Schwerpunkt: ${settings.goal}.`,
+    settings.goals.length ? `${settings.goals.length} ${settings.goals.length === 1 ? 'Hilfe ausgewählt' : 'Hilfen ausgewählt'}.`
+      : 'Du kannst auch ohne Auswahl weitergehen.',
     `${settings.rhythm} · ${settings.start}–${settings.end}`,
     settings.hurdles.length ? 'Heute zeigt dir dazu eine kleine Starthilfe.' : 'Du kannst die Fragen offenlassen.',
     chosen.length ? `${chosen.length} bearbeitbare Checkliste${chosen.length === 1 ? '' : 'n'} ausgewählt.` : 'Du kannst auch ohne Checkliste beginnen.',
@@ -70,7 +71,7 @@ export function Onboarding({ first }: { first: boolean }) {
         <Progress value={(page + 1) / pages.length} label="Fortschritt der Einrichtung" />
       </View>
       <Card>
-        {page === 0 && <TextChoices options={goals} value={settings.goal} onChange={(goal) => change({ goal })} />}
+        {page === 0 && <GoalChoices value={settings.goals} onChange={(goals) => change({ goals })} />}
         {page === 1 && <>
           <DayPreferences settings={settings} change={change} />
           <TimePair start={settings.start} end={settings.end} onChange={(start, end) => change({ start, end })} />
@@ -89,8 +90,8 @@ export function Onboarding({ first }: { first: boolean }) {
         {page === 5 && <DisplayPreferences settings={settings} change={change} />}
         {page === 6 && <>
           <View style={{ alignItems: 'center' }}><Goat settings={settings} size={96} /></View>
-          <GoatPreferences settings={settings} change={change} />
           <Toggle label="Bibelverse anzeigen" value={settings.faith} onChange={(faith) => change({ faith })} />
+          <GoatPreferences settings={settings} change={change} compact />
           {first && <CheckRow label={`Erste Priorität: ${starterTitle}`} checked={starter} onPress={() => setStarter((value) => !value)} />}
         </>}
       </Card>

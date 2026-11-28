@@ -1,9 +1,22 @@
-import type { Day } from './model';
+import { dayNumber, type Day } from './model';
+import { moreVerses } from './verse-collection';
 
 export const translation = 'Lutherbibel 1912';
 export const verseLicense = 'https://ebible.org/find/details.php?id=deu1912';
 
-export const verses = [
+export const verseCategories = ['Traurig', 'Ängstlich', 'Überfordert', 'Einsam', 'Dankbar', 'Hoffnungsvoll'] as const;
+export type VerseCategory = (typeof verseCategories)[number];
+export type Verse = {
+  id: string;
+  category: VerseCategory;
+  ref: string;
+  chapter: string;
+  text: string;
+  context: string;
+  question: string;
+};
+
+export const verses: readonly Verse[] = [
   {
     id: 'psa-34-18', category: 'Traurig', ref: 'Psalm 34,18', chapter: 'PSA034',
     text: 'Der HERR ist nahe bei denen, die zerbrochnes Herzens sind, und hilft denen, die ein zerschlagen Gemüt haben.',
@@ -40,13 +53,18 @@ export const verses = [
     context: 'Paulus wünscht der Gemeinde in Rom Freude, Frieden und Hoffnung. Zuvor bittet er sie, einander anzunehmen.',
     question: 'Worauf freust du dich in den nächsten Tagen?',
   },
-] as const;
-
-export type Verse = (typeof verses)[number];
+  ...moreVerses,
+];
 
 export function dailyVerse(day: Day): Verse {
-  const ordinal = Math.floor(Date.parse(day) / 86_400_000);
+  const ordinal = dayNumber(day);
   return verses[((ordinal % verses.length) + verses.length) % verses.length];
+}
+
+export function nextFeelingVerse(category: VerseCategory, lastId?: string, visibleId?: string): Verse {
+  const group = verses.filter((verse) => verse.category === category);
+  const next = (group.findIndex((verse) => verse.id === lastId) + 1) % group.length;
+  return group[next].id === visibleId ? group[(next + 1) % group.length] : group[next];
 }
 
 export function verseSource(verse: Verse) {

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useApp } from './context';
-import { addDays, id, moveRoutine, newRoutine, routineOn, routineProgress, setRoutine, toggleRoutineStep,
-  validTime, weekdays, whenLabel, type Routine } from './model';
+import { addDays, formatDay, id, moveRoutine, newRoutine, routineOn, routineProgress, setRoutine, toggleRoutineStep,
+  validTime, weekdays, whenLabel, type Day, type Routine } from './model';
 import { Button, Card, CheckRow, Days, Field, IconButton, LinkCard, Message, Progress, Screen, Section, SymbolTile,
   Text, Toggle, colors, confirmAction, styles } from './ui';
 
@@ -22,13 +22,15 @@ export function Routines() {
   </Screen>;
 }
 
-export function RoutineDetails({ routineId }: { routineId: string }) {
+export function RoutineDetails({ routineId, date }: { routineId: string; date?: Day }) {
   const { data, today, update, open, toast } = useApp();
+  const day = date ?? today;
+  const readOnly = day !== today;
   const routine = data.routines.find((item) => item.id === routineId);
   if (!routine) return <Screen title="Routine"><Message>Diese Routine ist nicht mehr vorhanden.</Message></Screen>;
-  const { checked = [], status, movedTo } = routine.log[today] ?? {};
-  const planned = routineOn(routine, today);
-  const progress = routineProgress(routine, today);
+  const { checked = [], status, movedTo } = routine.log[day] ?? {};
+  const planned = routineOn(routine, day);
+  const progress = routineProgress(routine, day);
   const tomorrow = addDays(today, 1);
   const title = !planned ? 'Heute einplanen' : status ? 'Heute fortsetzen' : null;
   const nextStep = routine.steps.find((step) => !checked.includes(step.id));
@@ -44,30 +46,32 @@ export function RoutineDetails({ routineId }: { routineId: string }) {
     }));
   }
 
-  return <Screen title={routine.title} right={<IconButton name="edit-3" label="Routine bearbeiten"
+  return <Screen title={routine.title} subtitle={readOnly ? formatDay(day, { weekday: 'long', day: 'numeric', month: 'long' }) : undefined}
+    right={<IconButton name="edit-3" label="Routine bearbeiten"
     onPress={() => open({ name: 'routineEdit', id: routine.id })} />}>
     <Card tint="mint">
       <View style={styles.between}>
         <SymbolTile icon="repeat" tint="mint" />
         <View style={styles.flex}>
-          <Text variant="label">{status === 'skipped' ? 'Heute ausgelassen' : status === 'moved'
+          <Text variant="label">{status === 'skipped' ? (readOnly ? 'Ausgelassen' : 'Heute ausgelassen') : status === 'moved'
             ? `Auf ${whenLabel(movedTo!, today).toLowerCase()} verschoben`
             : planned ? `${progress} von ${routine.steps.length} Schritten` : 'Heute frei'}</Text>
           {routine.time && <Text variant="small" tone="mintInk">{routine.time} Uhr</Text>}
         </View>
       </View>
       <Progress value={progress / routine.steps.length} label="Schritte abgeschlossen" color={colors.mintInk} track={colors.paper} />
-      {title && <Button label={title} onPress={todayAgain} />}
-      {!title && nextStep && <Button label="Nächsten Schritt abhaken" icon="check" onPress={() => {
+      {readOnly && <Text variant="small">Hier siehst du die Checkliste für den gewählten Tag. Abhaken kannst du die Schritte am betreffenden Tag.</Text>}
+      {!readOnly && title && <Button label={title} onPress={todayAgain} />}
+      {!readOnly && !title && nextStep && <Button label="Nächsten Schritt abhaken" icon="check" onPress={() => {
         update((previous) => toggleRoutineStep(previous, routine, today, nextStep.id));
         toast('Ein kleiner Schritt geschafft.');
       }} />}
-      {!title && !nextStep && <Text>Für heute geschafft.</Text>}
+      {!readOnly && !title && !nextStep && <Text>Für heute geschafft.</Text>}
     </Card>
     <Section title="Checkliste">
       <Card>
-        {routine.steps.map((step) => title
-          ? <Text key={step.id} variant="label">{step.title}</Text>
+        {routine.steps.map((step) => title || readOnly
+          ? <Text key={step.id} variant="label">{checked.includes(step.id) ? `Erledigt · ${step.title}` : step.title}</Text>
           : <CheckRow key={step.id} label={step.title} checked={checked.includes(step.id)}
             onPress={() => {
               update((previous) => toggleRoutineStep(previous, routine, today, step.id));
@@ -75,7 +79,7 @@ export function RoutineDetails({ routineId }: { routineId: string }) {
             }} />)}
       </Card>
     </Section>
-    {planned && !status && <View style={styles.wrap}>
+    {!readOnly && planned && !status && <View style={styles.wrap}>
       <Button tone="secondary" label="Auf morgen" icon="arrow-right" onPress={() => {
         update((previous) => moveRoutine(previous, routine, today, tomorrow));
         toast('Gut neu geplant.');

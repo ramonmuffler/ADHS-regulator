@@ -13,6 +13,7 @@ export type Task = {
   priority: Day | null;
   skippedOn: Day | null;
   done: boolean;
+  completedOn?: Day | null;
   steps: Step[];
 };
 export type Routine = {
@@ -26,7 +27,7 @@ export type Routine = {
   extraDays: Day[];
 };
 export type Settings = {
-  goal: string;
+  goals: string[];
   rhythm: string;
   start: string;
   end: string;
@@ -47,8 +48,10 @@ export type Settings = {
   faith: boolean;
   goatName: string;
   fur: 'vanilla' | 'caramel' | 'grey';
-  outfit: 'none' | 'scarf' | 'bow';
-  backdrop: 'lavender' | 'mint' | 'peach';
+  outfit: 'none' | 'scarf' | 'bow' | 'bandana' | 'sweater';
+  backdrop: 'lavender' | 'mint' | 'peach' | 'sky' | 'butter' | 'rose';
+  accessory: 'none' | 'flower' | 'crown' | 'glasses' | 'beret';
+  accent: 'violet' | 'raspberry' | 'fern' | 'sunshine' | 'blue';
 };
 export type Focus = {
   taskId: string | null;
@@ -72,7 +75,11 @@ export type Data = {
   snoozes: Snooze[];
   lastSeen: Day | null;
   welcomeDismissedOn: Day | null;
+  garden: { blooms: Day[]; earnedTasks: string[]; carrots: number };
+  verseHistory: Record<string, string>;
 };
+
+export const supportGoals = ['Leichter anfangen', 'Ans Erinnern denken', 'Routinen aufbauen', 'Zeit besser einschätzen'];
 
 export const weekdays = [
   { id: 1, name: 'Mo', full: 'Montag' }, { id: 2, name: 'Di', full: 'Dienstag' },
@@ -82,18 +89,19 @@ export const weekdays = [
 ];
 
 export const defaultSettings: Settings = {
-  goal: 'Leichter anfangen', rhythm: 'Flexibel', start: '08:00', end: '21:00',
+  goals: [], rhythm: 'Flexibel', start: '08:00', end: '21:00',
   workdays: [1, 2, 3, 4, 5], hurdles: [],
   reminders: false, routineReminders: true, taskReminders: true, maxReminders: 3, lead: 15,
   quiet: true, quietStart: '21:00', quietEnd: '08:00', privateReminders: true,
-  font: 'normal', contrast: false, reduceMotion: false, faith: false,
-  goatName: 'Ziegli', fur: 'vanilla', outfit: 'scarf', backdrop: 'lavender',
+  font: 'normal', contrast: false, reduceMotion: false, faith: true,
+  goatName: 'Ziegli', fur: 'vanilla', outfit: 'scarf', backdrop: 'lavender', accessory: 'none', accent: 'violet',
 };
 
 export function emptyData(): Data {
   return {
     version: 1, onboarded: false, settings: { ...defaultSettings }, tasks: [], routines: [],
     focus: null, parking: [], reflections: [], rewards: {}, savedVerses: [], snoozes: [], lastSeen: null, welcomeDismissedOn: null,
+    garden: { blooms: [], earnedTasks: [], carrots: 0 }, verseHistory: {},
   };
 }
 
@@ -102,7 +110,9 @@ export function restoreData(raw: string): Data {
   if (saved?.version !== 1 || !Array.isArray(saved.tasks) || !Array.isArray(saved.routines)) {
     throw new Error('Die gespeicherten Daten konnten nicht gelesen werden.');
   }
-  return { ...emptyData(), ...saved, version: 1, settings: { ...defaultSettings, ...saved.settings } };
+  const { goal, ...settings } = (saved.settings ?? {}) as Partial<Settings> & { goal?: string };
+  const goals = settings.goals ?? (goal === 'Von allem etwas' ? supportGoals : goal ? [goal] : []);
+  return { ...emptyData(), ...saved, version: 1, settings: { ...defaultSettings, ...settings, goals } };
 }
 
 let serial = 0;
@@ -127,6 +137,10 @@ export function addDays(day: Day, count: number): Day {
   const local = dateAt(day);
   local.setDate(local.getDate() + count);
   return dayOf(local);
+}
+
+export function dayNumber(day: Day) {
+  return Math.floor(Date.parse(day) / 86_400_000);
 }
 
 export function validDay(day: string) {

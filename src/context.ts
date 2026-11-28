@@ -2,10 +2,10 @@ import { createContext, useContext } from 'react';
 import type { Data, Day, Settings, Tab } from './model';
 
 export type Route =
-  | { name: 'task'; id?: string; kind?: 'task' | 'appointment' }
-  | { name: 'routine'; id: string }
+  | { name: 'task'; id?: string; kind?: 'task' | 'appointment'; date?: Day }
+  | { name: 'routine'; id: string; date?: Day }
   | { name: 'routineEdit'; id?: string }
-  | { name: 'review' | 'settings' | 'verses' | 'onboarding' | 'capture' };
+  | { name: 'review' | 'settings' | 'verses' | 'onboarding' | 'capture' | 'calendar' | 'meadow' };
 
 export type ReminderStatus = 'ok' | 'denied' | 'unsupported' | 'error';
 
@@ -13,6 +13,8 @@ export type AppContext = {
   data: Data;
   today: Day;
   now: Date;
+  calendarDay: Day;
+  setCalendarDay: (day: Day) => void;
   update: (change: (previous: Data) => Data) => void;
   changeSettings: (patch: Partial<Settings>) => void;
   reset: () => Promise<void>;

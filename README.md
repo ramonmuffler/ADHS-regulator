@@ -4,13 +4,15 @@ Eine iPhone- und Android-App zur Alltagsorganisation. Sie hilft, Aufgaben festzu
 
 ## Was im MVP enthalten ist
 
-- Sieben überspringbare Einrichtungsschritte für Tagesrhythmus, Hürden, Routinen, Erinnerungen, Darstellung und Glaubensbereich.
+- Sieben überspringbare Einrichtungsschritte. Bei «Was soll leichter werden?» kannst du mehrere Hilfen auswählen.
 - Tagesübersicht mit bis zu drei selbst gewählten Prioritäten, nächstem Termin samt Zeitpuffer, nächster Routine, Schnelleingabe und Tagesabschluss.
 - Inbox, Aufgaben mit Fälligkeit, Terminverwaltung, bis zu sechs editierbare Schritte pro Aufgabe, Verschieben und Auslassen.
 - Direkter Zwei-Minuten-Start, pausierbarer Fokus-Timer mit eigener Dauer und ein Parkplatz für Gedanken.
 - Wiederkehrende Checklisten nach Wochentag. Fortschritt, Auslassen und einmaliges Verschieben gelten jeweils für den betreffenden Tag.
-- Ziegli mit frei wählbarem Namen, Fell, Kleidung und Hintergrund. Schrittpunkte würdigen Anfangen, Umplanen und Wiederkommen. Es gibt keine Serien oder Punktabzüge.
-- Freiwilliger Vers des Tages, sechs Gefühlskategorien, Merkliste und Teilen. Die lokal mitgelieferten Verse stammen aus der gemeinfreien Lutherbibel 1912. Im Versbereich stehen Referenz, Übersetzung und Kapitelquelle. [eBible.org und Nutzungsrechte](https://ebible.org/find/details.php?id=deu1912)
+- Der Kalender zeigt Aufgaben, Termine und Routinen am ausgewählten Tag. Du kannst vom Kalender aus Aufgaben und Termine für dieses Datum anlegen.
+- Auf **Heute** wächst die Tagesblume mit jeder erledigten Aufgabe. Es zählen die Aufgaben, die du für heute geplant, als Priorität gesetzt oder heute erledigt hast. Wenn alle erledigt sind, landet eine kleine Blume auf der Wiese. Jede neu erledigte Aufgabe bringt eine Karotte, die erste Blüte des Tages zwei weitere. Über **Ziegli gross ansehen** kommst du zur Wiese und kannst das Ziegli füttern.
+- Im Profil änderst du Name, Fell, Kleidung, Farbe, Accessoire und Hintergrund. Schrittpunkte würdigen Anfangen, Umplanen und Wiederkommen. Gesammelte Blumen bleiben erhalten, auch wenn du später den Tagesplan anpasst.
+- Das Ziegli zeigt den Vers des Tages in einer Sprechblase. Im Bereich **I need a verse** wechselt der Vers bei jedem Antippen eines Gefühls. Neue Profile zeigen Bibelverse standardmässig an. Im Profil kannst du sie jederzeit ausschalten. Die Verse stammen aus der gemeinfreien Lutherbibel 1912 und stehen mit Referenz, Übersetzung und Kapitelquelle in der App. [eBible.org und Nutzungsrechte](https://ebible.org/find/details.php?id=deu1912)
 - Lokale Erinnerungen, Ruhezeiten, neutrale Sperrbildschirmtexte, vergrösserbare Schrift, höherer Kontrast und reduzierte Bewegung. Export und Löschen stehen unter **Einstellungen → Datenschutz** zur Verfügung.
 
 ## Projekt starten
@@ -73,7 +75,7 @@ EAS fragt beim ersten Durchlauf nach den nötigen Apple-Zugängen für Signierun
 ## Einstellungen und Daten
 
 - `app.json` enthält App-Namen, Paketkennungen und das native Benachrichtigungs-Plugin. `eas.json` enthält die Profile `pixel` und `testflight`. Für den App-Betrieb gibt es keine Umgebungsvariablen oder API-Schlüssel.
-- Aufgaben, Routinen, App-Einstellungen, Timer und Reflexionen bleiben nach dem Schliessen im lokalen App-Speicher. Der Export erstellt eine JSON-Datei. Welche Kopien beim Teilen und bei Gerätesicherungen gespeichert werden, bestimmen Betriebssystem und gewählter Dienst. Android-Backups sind für diese App deaktiviert.
+- Aufgaben, Routinen, App-Einstellungen, Timer, Reflexionen, Blumen, Karotten und die letzte Versauswahl bleiben nach dem Schliessen im lokalen App-Speicher. Der Export erstellt eine JSON-Datei. Welche Kopien beim Teilen und bei Gerätesicherungen gespeichert werden, bestimmen Betriebssystem und gewählter Dienst. Android-Backups sind für diese App deaktiviert.
 - Termine werden in der App eingetragen. Erinnerungen werden je nach Freigabe pro Kontext für bis zu sieben lokale Kalendertage im Voraus geplant. Beim Öffnen und bei Änderungen wird der Plan erneuert. Die Ruhezeiten gelten auch fürs Verschieben eines Hinweises um zehn Minuten. Android kann Hinweise je nach Energiespareinstellung verzögert anzeigen.
 - Das Ziegli berücksichtigt die App-Einstellung und die Systempräferenz für reduzierte Bewegung. Der Timer speichert einen Endzeitpunkt, damit Sperrbildschirm und Hintergrund ihn nicht aus dem Takt bringen.
 - Der MVP nutzt manuelle Erfassung und die installierte Tastatur, eigene Termine und eine einzelne Installation pro Gerät. Externer Kalenderabgleich, eigene Spracherkennung, Co-Fokus und geräteübergreifende Synchronisation bleiben mögliche Erweiterungen.

@@ -1,14 +1,15 @@
 import Feather from '@expo/vector-icons/Feather';
-import { createContext, useContext, type ComponentProps, type ReactNode } from 'react';
+import { createContext, useContext, type ComponentProps, type ReactNode, type Ref } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text as NativeText, TextInput, View,
-  type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
+  type ScrollViewInstance, type StyleProp, type TextInputProps, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import type { Settings } from './model';
 import { weekdays } from './model';
 
 export const colors = {
-  bg: '#F8F6F9', paper: '#FFFFFF', ink: '#281F35', muted: '#635A70', purple: '#543D82',
-  dark: '#312445', stroke: '#E5DDEA', lavender: '#E9DFF8', lightPurple: '#F2EBFC',
-  lilacInk: '#473365', mint: '#DEEFE6', mintInk: '#2D5946', peach: '#F8E8DF',
+  bg: '#FFF9F2', paper: '#FFFFFF', ink: '#2D263C', muted: '#625669', purple: '#654488',
+  dark: '#432E58', stroke: '#E8DCE0', lavender: '#EADCF8', lightPurple: '#F9F0FF',
+  lilacInk: '#543768', mint: '#DDF2DF', mintInk: '#284D3B', peach: '#FFEADB',
+  rose: '#FCE2EA', roseInk: '#772A4B', butter: '#FFF1B6', sky: '#E1F2FF',
 } as const;
 export type IconName = ComponentProps<typeof Feather>['name'];
 const Appearance = createContext<Pick<Settings, 'font' | 'contrast'>>({ font: 'normal', contrast: false });
@@ -36,8 +37,10 @@ export function Text({ variant = 'body', tone = 'ink', style, ...props }: TextPr
   ]} />;
 }
 
-export function Screen({ children, title, subtitle, right }: { children: ReactNode; title?: string; subtitle?: string; right?: ReactNode }) {
-  return <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
+export function Screen({ children, title, subtitle, right, scrollRef }: {
+  children: ReactNode; title?: string; subtitle?: string; right?: ReactNode; scrollRef?: Ref<ScrollViewInstance>;
+}) {
+  return <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
     {title && <View style={styles.heading}>
       <View style={styles.flex}><Text variant="title" accessibilityRole="header">{title}</Text>
         {subtitle && <Text tone="muted">{subtitle}</Text>}</View>
@@ -47,8 +50,9 @@ export function Screen({ children, title, subtitle, right }: { children: ReactNo
   </ScrollView>;
 }
 
-export function Card({ children, style, tint = 'paper' }: { children: ReactNode; style?: StyleProp<ViewStyle>;
-  tint?: 'paper' | 'mint' | 'lavender' | 'peach' | 'dark' | 'lightPurple' }) {
+type CardTint = 'paper' | 'mint' | 'lavender' | 'peach' | 'dark' | 'lightPurple' | 'rose' | 'butter' | 'sky';
+
+export function Card({ children, style, tint = 'paper' }: { children: ReactNode; style?: StyleProp<ViewStyle>; tint?: CardTint }) {
   const { contrast } = useContext(Appearance);
   return <View style={[styles.card, { backgroundColor: colors[tint] },
     contrast && tint !== 'dark' && { borderColor: colors.muted }, style]}>{children}</View>;
@@ -98,8 +102,9 @@ export function Chip({ label, selected, onPress, accessibilityLabel }: {
   label: string; onPress: () => void; selected: boolean; accessibilityLabel?: string;
 }) {
   const { contrast } = useContext(Appearance);
+  const webState = Platform.OS === 'web' ? { 'aria-pressed': selected } : {};
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
-    accessibilityState={{ selected }} onPress={onPress}
+    accessibilityState={{ selected }} {...webState} onPress={onPress}
     style={({ pressed }) => [styles.chip, contrast && { borderColor: colors.muted },
       selected && styles.chipSelected, pressed && styles.pressed]}>
     {selected && <Icon name="check" color={colors.paper} size={14} />}
@@ -145,13 +150,15 @@ export function Days({ value, onChange }: { value: number[]; onChange: (days: nu
       ? value.filter((id) => id !== day.id) : [...value, day.id])} />)}</View>;
 }
 
-export function SymbolTile({ icon, tint = 'lavender' }: { icon: IconName; tint?: 'lavender' | 'mint' | 'peach' }) {
+type TileTint = 'lavender' | 'mint' | 'peach' | 'rose' | 'butter' | 'sky';
+
+export function SymbolTile({ icon, tint = 'lavender' }: { icon: IconName; tint?: TileTint }) {
   return <View style={[styles.symbol, { backgroundColor: colors[tint] }]}><Icon name={icon}
     color={tint === 'mint' ? colors.mintInk : colors.purple} /></View>;
 }
 
 export function LinkCard({ icon, title, detail, onPress, tint }: { icon: IconName; title: string; detail?: string;
-  onPress: () => void; tint?: 'lavender' | 'mint' | 'peach' }) {
+  onPress: () => void; tint?: TileTint }) {
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={detail ? `${title}, ${detail}` : title}
     style={({ pressed }) => pressed && styles.pressed}>
     <Card style={styles.between}>

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { useApp } from './context';
 import { exportData } from './export-data';
-import { DayPreferences, DifficultyChoices, DisplayPreferences, ReminderPreferences, SavedTimePair, TextChoices, goals } from './Preferences';
+import { DayPreferences, DifficultyChoices, DisplayPreferences, GoalChoices, ReminderPreferences, SavedTimePair } from './Preferences';
 import { Button, Card, Message, Screen, Section, Text, Toggle, confirmAction, styles } from './ui';
 
 export function SettingsScreen() {
@@ -54,8 +54,8 @@ export function SettingsScreen() {
     <Section title="Darstellung"><Card><DisplayPreferences settings={settings} change={changeSettings} /></Card></Section>
     <Section title="Mein Alltag">
       <Card>
-        <Text variant="label">Schwerpunkt</Text>
-        <TextChoices options={goals} value={settings.goal} onChange={(goal) => changeSettings({ goal })} />
+        <Text variant="label">Was soll leichter werden?</Text>
+        <GoalChoices value={settings.goals} onChange={(goals) => changeSettings({ goals })} />
         <Text variant="label">Typische Schwierigkeiten</Text>
         <DifficultyChoices value={settings.hurdles} change={(hurdles) => changeSettings({ hurdles })} />
         <DayPreferences settings={settings} change={changeSettings} />

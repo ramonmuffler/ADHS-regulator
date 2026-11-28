@@ -3,7 +3,9 @@ import { AccessibilityInfo, ActivityIndicator, AppState, BackHandler, KeyboardAv
   StatusBar, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AppStateContext, type AppContext, type ReminderStatus, type Route } from './context';
+import { CalendarScreen } from './Calendar';
 import { FocusScreen } from './Focus';
+import { MeadowScreen } from './Garden';
 import { award, dayOf, hasGap, id, isQuiet, newFocus, type Settings, type Tab } from './model';
 import { listenForNotifications, remindersSupported, requestReminderPermission, syncNotifications, type ReminderResponse } from './notifications';
 import { Onboarding } from './Onboarding';
@@ -31,6 +33,7 @@ export default function App() {
 function Main() {
   const { data, loadError, saveError, load, update, reset: clearData, retrySave } = useStore();
   const [tab, setTab] = useState<Tab>('today');
+  const [calendarDate, setCalendarDay] = useState<string | null>(null);
   const [stack, setStack] = useState<Route[]>([]);
   const [now, setNow] = useState(() => new Date());
   const [activation, setActivation] = useState(0);
@@ -154,6 +157,7 @@ function Main() {
 
   async function reset() {
     selectTab('today');
+    setCalendarDay(null);
     await Promise.all([clearData(), syncNotifications([]).catch(() => {})]);
     setReminderStatus(remindersSupported ? 'ok' : 'unsupported');
   }
@@ -173,7 +177,7 @@ function Main() {
   }
 
   const context: AppContext | null = data ? {
-    data, today, now, update, changeSettings, reset, selectTab, open, back, startFocus, toast,
+    data, today, now, calendarDay: calendarDate ?? today, setCalendarDay, update, changeSettings, reset, selectTab, open, back, startFocus, toast,
     welcome, dismissWelcome: () => update((previous) => ({ ...previous, welcomeDismissedOn: today })), reminderStatus, enableReminders,
   } : null;
   const ActiveTab = tabScreens[tab];
@@ -217,14 +221,16 @@ function Main() {
 
 function renderRoute(route: Route) {
   switch (route.name) {
-    case 'task': return <TaskEditor key={route.id ?? route.kind ?? 'new'} taskId={route.id} kind={route.kind} />;
-    case 'routine': return <RoutineDetails key={route.id} routineId={route.id} />;
+    case 'task': return <TaskEditor key={route.id ?? route.kind ?? 'new'} taskId={route.id} kind={route.kind} initialDate={route.date} />;
+    case 'routine': return <RoutineDetails key={route.id} routineId={route.id} date={route.date} />;
     case 'routineEdit': return <RoutineEditor key={route.id ?? 'new'} routineId={route.id} />;
     case 'review': return <Review />;
     case 'settings': return <SettingsScreen />;
     case 'verses': return <VersesScreen />;
     case 'onboarding': return <Onboarding first={false} />;
     case 'capture': return <QuickCapture />;
+    case 'calendar': return <CalendarScreen />;
+    case 'meadow': return <MeadowScreen />;
   }
 }
 

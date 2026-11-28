@@ -72,10 +72,10 @@ function TaskRow({ task }: { task: Task }) {
   </Pressable>;
 }
 
-export function TaskEditor({ taskId, kind = 'task' }: { taskId?: string; kind?: Task['kind'] }) {
+export function TaskEditor({ taskId, kind = 'task', initialDate }: { taskId?: string; kind?: Task['kind']; initialDate?: string }) {
   const { data, today, update, startFocus, toast, back } = useApp();
   const existing = data.tasks.find((task) => task.id === taskId);
-  const [draft, setDraft] = useState(() => existing ?? newTask('', kind));
+  const [draft, setDraft] = useState(() => existing ?? { ...newTask('', kind), due: initialDate ?? null });
   const [stepTitle, setStepTitle] = useState('');
   const [message, setMessage] = useState('');
   const appointment = draft.kind === 'appointment';
@@ -156,7 +156,8 @@ export function TaskEditor({ taskId, kind = 'task' }: { taskId?: string; kind?: 
     });
   }
 
-  return <Screen title={existing ? (appointment ? 'Termin' : 'Aufgabe') : (appointment ? 'Neuer Termin' : 'Neue Aufgabe')}>
+  return <Screen title={existing ? (appointment ? 'Termin' : 'Aufgabe') : (appointment ? 'Neuer Termin' : 'Neue Aufgabe')}
+    subtitle={appointment ? 'Datum und Uhrzeit erscheinen im Kalender.' : 'Gib der Aufgabe ein Datum oder sammle sie zuerst in der Inbox.'}>
     <Card>
       <Field label={appointment ? 'Name des Termins' : 'Name der Aufgabe'} value={draft.title} maxLength={150}
         onChangeText={(title) => patch({ title })} placeholder={appointment ? 'Zum Beispiel Zahnarzt' : 'Zum Beispiel Wäsche sortieren'} />

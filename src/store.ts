@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { emptyData, restoreData, type Data } from './model';
+import { creditTaskProgress } from './garden-progress';
+import { dayOf, emptyData, restoreData, type Data } from './model';
 
 const storageKey = 'adhs-regulator:v1';
 
@@ -41,8 +42,10 @@ export function useStore() {
 
   const update = useCallback((change: (previous: Data) => Data) => {
     if (!current.current) return;
-    const next = change(current.current);
-    if (next === current.current) return;
+    const previous = current.current;
+    const changed = change(previous);
+    if (changed === previous) return;
+    const next = changed.tasks === previous.tasks ? changed : creditTaskProgress(previous, changed, dayOf());
     current.current = next;
     setData(next);
     void write(next);

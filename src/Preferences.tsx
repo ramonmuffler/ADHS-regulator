@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Settings } from './model';
-import { validTime } from './model';
+import { supportGoals, validTime } from './model';
 import { Button, Chip, Days, Field, Message, Text, Toggle, styles } from './ui';
 
-export const goals = ['Leichter anfangen', 'Ans Erinnern denken', 'Routinen aufbauen', 'Zeit besser einschätzen', 'Von allem etwas'];
 export const hurdles = ['Vergessen', 'Aufschieben', 'Zeit verlieren', 'Überforderung'];
 export const rhythms = ['Schule / Studium', 'Arbeit', 'Flexibel'];
 
@@ -20,8 +19,16 @@ export function TextChoices({ options, value, onChange }: { options: string[]; v
 }
 
 export function DifficultyChoices({ value, change }: { value: string[]; change: (value: string[]) => void }) {
-  return <View style={styles.wrap}>{hurdles.map((item) => <Chip key={item} label={item} selected={value.includes(item)}
-    onPress={() => change(value.includes(item) ? value.filter((entry) => entry !== item) : [...value, item])} />)}</View>;
+  return <MultiChoices options={hurdles} value={value} onChange={change} />;
+}
+
+export function GoalChoices({ value, onChange }: { value: string[]; onChange: (value: string[]) => void }) {
+  return <MultiChoices options={supportGoals} value={value} onChange={onChange} />;
+}
+
+function MultiChoices({ options, value, onChange }: { options: string[]; value: string[]; onChange: (value: string[]) => void }) {
+  return <View style={styles.wrap}>{options.map((item) => <Chip key={item} label={item} selected={value.includes(item)}
+    onPress={() => onChange(value.includes(item) ? value.filter((entry) => entry !== item) : [...value, item])} />)}</View>;
 }
 
 type PrefProps = { settings: Settings; change: (patch: Partial<Settings>) => void };
@@ -77,7 +84,7 @@ export function ReminderPreferences({ settings, change }: PrefProps) {
   </View>;
 }
 
-export function GoatPreferences({ settings, change }: PrefProps) {
+export function GoatPreferences({ settings, change, compact = false }: PrefProps & { compact?: boolean }) {
   const [name, setName] = useState(settings.goatName);
   return <View style={styles.section}>
     <Field label="Name des Ziegli" value={name} maxLength={24} onChangeText={(value) => {
@@ -88,13 +95,27 @@ export function GoatPreferences({ settings, change }: PrefProps) {
     <Choices value={settings.fur} onChange={(fur) => change({ fur })} options={[
       { value: 'vanilla', label: 'Vanille' }, { value: 'caramel', label: 'Karamell' }, { value: 'grey', label: 'Silbergrau' },
     ]} />
+    {!compact && <>
     <Text variant="label">Kleidung</Text>
     <Choices value={settings.outfit} onChange={(outfit) => change({ outfit })} options={[
-      { value: 'none', label: 'Ohne' }, { value: 'scarf', label: 'Schal' }, { value: 'bow', label: 'Schleife' },
+      { value: 'none', label: 'Ohne Kleidung' }, { value: 'scarf', label: 'Schal' }, { value: 'bow', label: 'Schleife' },
+      { value: 'bandana', label: 'Halstuch' }, { value: 'sweater', label: 'Pulli' },
+    ]} />
+    <Text variant="label">Accessoire</Text>
+    <Choices value={settings.accessory} onChange={(accessory) => change({ accessory })} options={[
+      { value: 'none', label: 'Ohne Accessoire' }, { value: 'flower', label: 'Blume am Ohr' },
+      { value: 'crown', label: 'Blumenkranz' }, { value: 'glasses', label: 'Runde Brille' }, { value: 'beret', label: 'Béret' },
+    ]} />
+    <Text variant="label">Farbe für Kleidung und Accessoire</Text>
+    <Choices value={settings.accent} onChange={(accent) => change({ accent })} options={[
+      { value: 'violet', label: 'Violett' }, { value: 'raspberry', label: 'Himbeere' },
+      { value: 'fern', label: 'Farn' }, { value: 'sunshine', label: 'Sonnengelb' }, { value: 'blue', label: 'Kornblumenblau' },
     ]} />
     <Text variant="label">Hintergrund</Text>
     <Choices value={settings.backdrop} onChange={(backdrop) => change({ backdrop })} options={[
       { value: 'lavender', label: 'Lavendel' }, { value: 'mint', label: 'Minze' }, { value: 'peach', label: 'Pfirsich' },
+      { value: 'sky', label: 'Himmelblau' }, { value: 'butter', label: 'Buttergelb' }, { value: 'rose', label: 'Rosenrosa' },
     ]} />
+    </>}
   </View>;
 }
