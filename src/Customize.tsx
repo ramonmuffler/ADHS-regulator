@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useAudioPlayer } from 'expo-audio';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useApp } from './context';
 import { Goat, goatBackdrops } from './Goat';
@@ -11,6 +12,12 @@ export function CustomizeScreen() {
   const { height } = useWindowDimensions();
   const [wave, setWave] = useState(false);
   const settings = data.settings;
+  const chime = useAudioPlayer(require('../assets/goat-wave.wav'));
+
+  function waveToGoat() {
+    setWave((current) => !current);
+    if (settings.sound) void chime.seekTo(0).then(() => chime.play()).catch(() => {});
+  }
   return <View style={local.screen}>
     <View style={local.previewFrame}>
       <View style={styles.between}>
@@ -19,7 +26,7 @@ export function CustomizeScreen() {
       </View>
       <Card style={[local.preview, { backgroundColor: goatBackdrops[settings.backdrop] }]}>
         <Goat settings={settings} size={height < 650 ? 100 : 126} scene animate mood={wave ? 'excited' : 'curious'} />
-        <Button label="Ziegli winken" tone="quiet" icon="heart" onPress={() => setWave((current) => !current)} />
+        <Button label="Ziegli winken" tone="quiet" icon="heart" onPress={waveToGoat} />
       </Card>
     </View>
     <Screen>

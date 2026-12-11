@@ -53,6 +53,7 @@ export function Today() {
     </View>
     <View style={styles.wrap}>
       <Button tone="secondary" icon="calendar" label="Kalender" style={local.calendarShortcut} onPress={() => open({ name: 'calendar' })} />
+      <IconButton name="book-open" label="Journal" onPress={() => open({ name: 'journal' })} />
       <IconButton name="plus" label="Schnell erfassen" style={local.captureButton} onPress={() => setCaptureOpen(true)} />
     </View>
     <Modal visible={captureOpen} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setCaptureOpen(false)}>
@@ -68,15 +69,12 @@ export function Today() {
         </View>
       </View>
     </Modal>
-    <View style={styles.wrap}>
-      <Button tone="quiet" icon="book-open" label="Journal" onPress={() => open({ name: 'journal' })} />
-    </View>
 
     <View style={[local.spread, wide && local.wide]}>
     <View style={[local.mainColumn, wide && { flex: 1.55 }]}>
     {!wide && <HomeGoat />}
 
-    <Section title="Heute fest eingeplant">
+    <Section title="Was heute wurzelt">
       {!picks.length && !fixed.length && !routines.length && <Card tint="sky"><Text>Heute ist noch nichts fest eingeplant.</Text></Card>}
         {routines.map((routine) => {
         const status = routineStatus(routine, today);
@@ -91,7 +89,7 @@ export function Today() {
       {fixed.map((task) => <TaskRow key={task.id} task={task} hint={task.id === appointment?.id ? departLabel : undefined} />)}
     </Section>
 
-    {otherTasks.length > 0 && <Section title="Weitere offene Aufgaben">
+    {otherTasks.length > 0 && <Section title="Was noch spriessen darf">
       <Text variant="small" tone="muted">Aus der Inbox und aus deinen bisherigen Plänen.</Text>
       {otherTasks.slice(0, 5).map((task) => <TaskRow key={task.id} task={task} />)}
       {otherTasks.length > 5 && <Button label="Alle offenen Aufgaben" tone="quiet" onPress={() => selectTab('tasks')} />}

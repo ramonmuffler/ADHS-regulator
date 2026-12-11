@@ -188,7 +188,7 @@ export function FocusScreen() {
       <Message>Je fünf aktive Fokusminuten gibt es ein Bündel. Kurze Sitzungen zählen zusammen.</Message>
     </Card>
 
-    <Section title="Gedanken für später" action={<Button label="Journal" icon="book-open" tone="quiet" onPress={() => open({ name: 'journal' })} />}>
+    <Section title="Gedankensamen" action={<Button label="Journal" icon="book-open" tone="quiet" onPress={() => open({ name: 'journal' })} />}>
       <Card tint="sky">
         <Field label="Neuer Gedanke" placeholder="Was möchtest du später anschauen?" value={parking}
           onChangeText={setParking} maxLength={200} returnKeyType="done" onSubmitEditing={park} />

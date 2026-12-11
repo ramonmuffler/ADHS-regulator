@@ -16,4 +16,4 @@ html,body{background:var(--cream);overscroll-behavior-y:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .bible-link{display:block;color:inherit;text-decoration:none;border-radius:4px}
-.bible-link:hover{text-decoration:underline;text-underline-offset:3px}
+.bible-link:hover,.bible-link:focus-visible{text-decoration:none}

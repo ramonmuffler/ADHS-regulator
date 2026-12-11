@@ -17,7 +17,7 @@ export function JournalScreen() {
     setTitle('');
     open({ name: 'thought', id: entry.id });
   }
-  return <Screen title="Journal" right={<InfoButton topic="focus" />}>
+  return <Screen title="Gedankenbeet" right={<InfoButton topic="focus" />}>
     <Card tint="lavender">
       <Field label="Neuer Gedanke" value={title} onChangeText={setTitle} onSubmitEditing={add} maxLength={200} />
       <Button label="Gedanken festhalten" icon="plus" disabled={!title.trim()} onPress={add} />
