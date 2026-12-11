@@ -1,13 +1,15 @@
+import { useState } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useApp } from './context';
 import { Goat, goatBackdrops } from './Goat';
 import { InfoButton } from './Help';
 import { GoatPreferences } from './Preferences';
-import { Card, Screen, Text, colors, styles } from './ui';
+import { Button, Card, Screen, Text, colors, styles } from './ui';
 
 export function CustomizeScreen() {
   const { data, changeSettings } = useApp();
   const { height } = useWindowDimensions();
+  const [wave, setWave] = useState(false);
   const settings = data.settings;
   return <View style={local.screen}>
     <View style={local.previewFrame}>
@@ -16,7 +18,8 @@ export function CustomizeScreen() {
         <InfoButton topic="customize" />
       </View>
       <Card style={[local.preview, { backgroundColor: goatBackdrops[settings.backdrop] }]}>
-        <Goat settings={settings} size={height < 650 ? 100 : 126} scene animate />
+        <Goat settings={settings} size={height < 650 ? 100 : 126} scene animate mood={wave ? 'excited' : 'curious'} />
+        <Button label="Ziegli winken" tone="quiet" icon="heart" onPress={() => setWave((current) => !current)} />
       </Card>
     </View>
     <Screen>

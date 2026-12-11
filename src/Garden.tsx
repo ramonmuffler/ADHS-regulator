@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useAudioPlayer } from 'expo-audio';
+import { BibleLink } from './BibleLink';
 import { useApp } from './context';
 import { CarrotArt, CarrotBundleArt, FlowerArt } from './GardenArt';
 import { feedCarrot, gardenProgress } from './garden-progress';
@@ -9,7 +10,7 @@ import { InfoButton } from './Help';
 import type { Day, Settings } from './model';
 import { useReducedMotion } from './motion';
 import { Button, Card, Icon, LinkCard, Progress, Screen, Text, colors, styles } from './ui';
-import { dailyVerse, translation, type Verse } from './verses';
+import { dailyVerse, translation, youVersionChapter, type Verse } from './verses';
 
 export function HomeGoat() {
   const { data, today, open } = useApp();
@@ -38,9 +39,14 @@ export function GoatSpeech({ settings, verse, title, onGoatPress }: {
         : <View style={local.homeGoat}>{goat}</View>}
       {verse ? <View style={[local.bubble, stacked && local.stackedBubble]}>
         <View style={[local.tail, stacked && local.stackedTail]} aria-hidden />
-        <Text variant="caption" tone="purple">{title.toUpperCase()}</Text>
-        <Text variant="small" style={styles.flex}>«{verse.text}»</Text>
-        <Text variant="small" tone="lilacInk">{verse.ref} · {translation}</Text>
+        <BibleLink href={youVersionChapter(verse)} label={`${verse.ref} in der YouVersion Bibel-App lesen`}>
+          <View style={local.verseContents}>
+            <Text variant="caption" tone="purple">{title.toUpperCase()}</Text>
+            <Text variant="small">«{verse.text}»</Text>
+            <View style={styles.row}><Text variant="small" tone="lilacInk" style={styles.flex}>{verse.ref} · {translation}</Text>
+              <Icon name="external-link" size={14} /></View>
+          </View>
+        </BibleLink>
       </View> : <Text variant="section" style={stacked ? local.center : styles.flex}>Hallo, ich bin {settings.goatName}!</Text>}
     </View>
   );
@@ -221,6 +227,7 @@ const local = StyleSheet.create({
   stackedConversation: { flexDirection: 'column', alignItems: 'stretch' },
   homeGoat: { alignSelf: 'center', justifyContent: 'center', alignItems: 'center', minWidth: 48, minHeight: 48 },
   bubble: { flex: 1, minWidth: 0, padding: 13, gap: 5, backgroundColor: colors.paper, borderRadius: 8 },
+  verseContents: { gap: 5 },
   stackedBubble: { flex: 0 },
   tail: { position: 'absolute', backgroundColor: colors.paper, width: 17, height: 17, left: -7, top: '49%',
     transform: [{ rotate: '45deg' }] },

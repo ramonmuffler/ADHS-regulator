@@ -1,17 +1,21 @@
 import { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useApp } from './context';
+import { useReducedMotion } from './motion';
 import { HomeGoat, TodayFlower } from './Garden';
 import { InfoButton } from './Help';
 import { routineStatus } from './Routines';
-import { dateAt, focusCandidate, formatDay, id, newTask, nextAppointment, priorities, remainingMs, routineOn,
-  updateTask } from './model';
+import { addDays, dateAt, focusCandidate, formatDay, id, newTask, nextAppointment, priorities, remainingMs, routineOn,
+  updateTask, validDay, validTime } from './model';
+import { TimePicker } from './TimePicker';
 import { TaskRow } from './Tasks';
 import { Button, Card, Chip, Field, IconButton, LinkCard, Screen, Section,
   Text, colors, styles } from './ui';
 
 export function Today() {
   const { data, today, now, open, selectTab, startFocus, welcome, dismissWelcome } = useApp();
+  const [captureOpen, setCaptureOpen] = useState(false);
+  const reduced = useReducedMotion(data.settings.reduceMotion);
   const wide = useWindowDimensions().width >= 1024;
   const picks = priorities(data, today);
   const fixed = data.tasks.filter((task) => task.skippedOn !== today && !picks.includes(task) &&
@@ -49,12 +53,28 @@ export function Today() {
     </View>
     <View style={styles.wrap}>
       <Button tone="secondary" icon="calendar" label="Kalender" style={local.calendarShortcut} onPress={() => open({ name: 'calendar' })} />
+      <IconButton name="plus" label="Schnell erfassen" style={local.captureButton} onPress={() => setCaptureOpen(true)} />
+    </View>
+    <Modal visible={captureOpen} transparent animationType={reduced ? 'none' : 'slide'} onRequestClose={() => setCaptureOpen(false)}>
+      <View style={local.scrim}>
+        <View style={local.sheet} accessibilityViewIsModal>
+          <View style={styles.between}>
+            <Text variant="section" accessibilityRole="header" style={styles.flex}>Schnell erfassen</Text>
+            <IconButton name="x" label="Schnellerfassung schliessen" onPress={() => setCaptureOpen(false)} />
+          </View>
+          <ScrollView style={local.wizardScroll} keyboardShouldPersistTaps="handled">
+            <CaptureForm close={() => setCaptureOpen(false)} />
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+    <View style={styles.wrap}>
+      <Button tone="quiet" icon="book-open" label="Journal" onPress={() => open({ name: 'journal' })} />
     </View>
 
     <View style={[local.spread, wide && local.wide]}>
     <View style={[local.mainColumn, wide && { flex: 1.55 }]}>
     {!wide && <HomeGoat />}
-    <CaptureForm />
 
     <Section title="Heute fest eingeplant">
       {!picks.length && !fixed.length && !routines.length && <Card tint="sky"><Text>Heute ist noch nichts fest eingeplant.</Text></Card>}
@@ -104,30 +124,44 @@ export function Today() {
   </Screen>;
 }
 
-function CaptureForm() {
+function CaptureForm({ close }: { close: () => void }) {
   const [draft, setDraft] = useState('');
-  const { update, toast, open, today, data } = useApp();
-  const [mode, setMode] = useState<"task" | "thought">("task");
+  const { update, toast, today } = useApp();
+  const [mode, setMode] = useState<"task" | "thought" | "appointment" | null>(null);
+  const [date, setDate] = useState(today);
+  const [time, setTime] = useState('');
+  const valid = !!draft.trim() && (mode !== 'appointment' || (validDay(date) && validTime(time)));
   function capture() {
     const title = draft.trim();
-    if (!title) return;
+    if (!valid) return;
     if (mode === 'thought') update((state) => ({ ...state, parking: [{ id: id(), title }, ...state.parking] }));
-    else update((previous) => updateTask(previous, newTask(title)));
-    setDraft('');
-    toast(mode === 'thought' ? 'Im Journal gespeichert.' : 'In deiner Inbox gespeichert.');
+    else {
+      const task = newTask(title, mode === 'appointment' ? 'appointment' : 'task');
+      update((previous) => updateTask(previous, mode === 'appointment' ? { ...task, due: date, time } : task));
+    }
+    close();
+    toast(mode === 'thought' ? 'Im Journal gespeichert.' : mode === 'appointment' ? 'Termin gespeichert.' : 'In deiner Inbox gespeichert.');
   }
-  return <Card tint="butter">
-    <Text variant="section">Schnell erfassen</Text>
-    <View style={styles.wrap}>
-      <Chip label="Aufgabe" selected={mode === 'task'} onPress={() => setMode('task')} />
-      <Chip label="Gedanke" selected={mode === 'thought'} onPress={() => setMode('thought')} />
-      <Button tone="secondary" icon="calendar" label="Termin" onPress={() => open({ name: 'task', kind: 'appointment', date: today })} />
-    </View>
-    <Field label="Was möchtest du festhalten?" placeholder="Zum Beispiel Post öffnen" value={draft} onChangeText={setDraft}
-      maxLength={150} returnKeyType="done" onSubmitEditing={capture} />
-    <Button tone="secondary" icon="plus" label={mode === 'thought' ? 'Ins Journal' : 'In die Inbox'} onPress={capture} disabled={!draft.trim()} />
-    {!!data.parking.length && <Button tone="quiet" icon="book-open" label="Journal öffnen" onPress={() => open({ name: 'journal' })} />}
-  </Card>;
+  if (!mode) return <View style={local.wizardBody}>
+    <LinkCard title="Aufgabe" icon="check-square" tint="mint" onPress={() => setMode('task')} />
+    <LinkCard title="Gedanke" icon="book-open" tint="lavender" onPress={() => setMode('thought')} />
+    <LinkCard title="Termin" icon="calendar" tint="peach" onPress={() => setMode('appointment')} />
+  </View>;
+  return <View style={local.wizardBody}>
+    <Button tone="quiet" icon="arrow-left" label="Eintragsart wechseln" onPress={() => setMode(null)} />
+    <Field label={mode === 'thought' ? 'Dein Gedanke' : mode === 'appointment' ? 'Dein Termin' : 'Deine Aufgabe'} value={draft} onChangeText={setDraft}
+      maxLength={mode === 'thought' ? 200 : 150} returnKeyType="done" onSubmitEditing={capture} />
+    {mode === 'appointment' && <>
+      <View style={styles.wrap}>
+        <Chip label="Heute" selected={date === today} onPress={() => setDate(today)} />
+        <Chip label="Morgen" selected={date === addDays(today, 1)} onPress={() => setDate(addDays(today, 1))} />
+      </View>
+      <Field label="Datum (JJJJ-MM-TT)" value={date} onChangeText={setDate} maxLength={10} />
+      <TimePicker label="Uhrzeit" value={time} onChange={setTime} />
+    </>}
+    <Button icon="plus" label={mode === 'thought' ? 'Ins Journal' : mode === 'appointment' ? 'Termin speichern' : 'In die Inbox'}
+      onPress={capture} disabled={!valid} />
+  </View>;
 }
 
 function emptyFocusCopy(goals: string[], hurdles: string[]) {
@@ -139,6 +173,12 @@ function emptyFocusCopy(goals: string[], hurdles: string[]) {
 }
 
 const local = StyleSheet.create({
+  captureButton: { backgroundColor: colors.mint },
+  scrim: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: '#293D3066' },
+  sheet: { width: '100%', maxWidth: 460, maxHeight: '70%', padding: 16, paddingBottom: 24, gap: 12,
+    borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: colors.bg },
+  wizardScroll: { flexGrow: 0, flexShrink: 1 },
+  wizardBody: { gap: 8 },
   spread: { gap: 24 },
   wide: { flexDirection: "row", alignItems: "flex-start" },
   mainColumn: { gap: 20, minWidth: 0 },

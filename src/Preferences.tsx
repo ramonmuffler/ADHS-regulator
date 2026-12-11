@@ -94,7 +94,7 @@ export function GoatPreferences({ settings, change, compact = false }: PrefProps
     }} />
     <Text variant="label">Fell</Text>
     <Choices value={settings.fur} onChange={(fur) => change({ fur })} options={[
-      { value: 'vanilla', label: 'Vanille' }, { value: 'caramel', label: 'Karamell' }, { value: 'grey', label: 'Silbergrau' },
+      { value: 'vanilla', label: 'Vanille' }, { value: 'caramel', label: 'Karamell' }, { value: 'grey', label: 'Silbergrau' }, { value: 'cocoa', label: 'Kakao' },
     ]} />
     {!compact && <>
     <Text variant="label">Kleidung</Text>
@@ -115,6 +115,8 @@ export function GoatPreferences({ settings, change, compact = false }: PrefProps
     <Choices value={settings.goatExpression ?? 'bright'} onChange={(goatExpression) => change({ goatExpression })} options={[
       { value: 'bright', label: 'Wach und neugierig' }, { value: 'sleepy', label: 'Verträumt' },
     ]} />
+    <Toggle label="Sommersprossen" value={settings.goatFreckles !== false}
+      onChange={(goatFreckles) => change({ goatFreckles })} />
     <Text variant="label">Farbe für Kleidung und Accessoire</Text>
     <Choices value={settings.accent} onChange={(accent) => change({ accent })} options={[
       { value: 'violet', label: 'Violett' }, { value: 'raspberry', label: 'Himbeere' },

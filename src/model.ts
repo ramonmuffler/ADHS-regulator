@@ -51,11 +51,12 @@ export type Settings = {
   reduceMotion: boolean;
   faith: boolean;
   goatName: string;
-  fur: 'vanilla' | 'caramel' | 'grey';
+  fur: 'vanilla' | 'caramel' | 'grey' | 'cocoa';
   outfit: 'none' | 'scarf' | 'bow' | 'bandana' | 'sweater' | 'dungarees' | 'raincoat' | 'floral' | 'cape' | 'pirate' | 'cardigan' | 'gardenApron' | 'vest';
   backdrop: 'lavender' | 'mint' | 'peach' | 'sky' | 'butter' | 'rose';
   accessory: 'none' | 'flower' | 'crown' | 'glasses' | 'beret' | 'butterfly';
   goatExpression?: 'bright' | 'sleepy';
+  goatFreckles?: boolean;
   accent: 'violet' | 'raspberry' | 'fern' | 'sunshine' | 'blue';
 };
 export type FocusSubject = { kind: 'task' | 'routine' | 'thought'; id: string };

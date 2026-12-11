@@ -70,3 +70,10 @@ export function nextFeelingVerse(category: VerseCategory, lastId?: string, visib
 export function verseSource(verse: Verse) {
   return `https://ebible.org/deu1912/${verse.chapter}.htm`;
 }
+
+
+export function youVersionChapter(verse: Verse) {
+  const book = verse.chapter.slice(0, 3);
+  const chapter = Number(verse.chapter.slice(3));
+  return `https://www.bible.com/bible/51/${book}.${chapter}.DELUT`;
+}

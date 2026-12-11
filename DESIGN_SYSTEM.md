@@ -29,18 +29,18 @@ Abstände 4, 8, 16, 24 und 36 Pixel. Kleine Ecken 4, Bedienelemente 6 und Panels
 
 ## Ziegli und Garten
 
-Die drei vorhandenen Fellillustrationen, Silhouette und Garderobenlogik wurden bewusst behalten. Neue Lagen ergänzen Gartenschürze, Wiesenweste und einen Schmetterling. Augenlider unterstützen Blinzeln und den verträumten Ausdruck. Bestehende Fütter-, Herz-, Giess- und Belohnungsanimationen reagieren auf Aktionen. Das Ziegli bleibt stumm und knabbert beim Füttern.
+Ziegli ist als eigene Vektorfigur mit grossen Augen, weichen Ohren und kleinen Hufen neu gezeichnet. Bestehende Einstellungen für Garderobe, Fell und Accessoires bleiben erhalten. Kakao und umschaltbare Sommersprossen ergänzen sie. Ohren, Kopf und Gesicht bewegen sich in getrennten Ebenen. Blinzeln, Neugier, Freude, Knabbern und ein verträumter Ausdruck gehören zur Figur.
 
 Die Frühlingsszene ist ein eigenes SVG. Blüten, Baumwipfel und Wiesen folgen denselben warmen Blatt- und Blütenfarben. Zusätzliche Pflanzen sollten einen Zustand, ein Thema oder eine Handlung unterstützen.
 
-Kurze Tastenübergänge dauern rund 130 ms, normale Übergänge rund 240 ms. Wind und Blinzeln sind langsam. Die App-Einstellung und die Betriebssystempräferenz für reduzierte Bewegung werden berücksichtigt. React Native Animated und Web-CSS genügen. Rive, Lottie und zusätzliche JS-Bewegungsbibliotheken wurden als Alternativen geprüft und würden für diese Bewegungen zusätzliche Laufzeit oder Asset-Authoring erfordern.
+Kurze Tastenübergänge dauern rund 130 ms, normale Übergänge rund 240 ms. Wind und Blinzeln sind langsam. Die App-Einstellung und die Betriebssystempräferenz für reduzierte Bewegung werden berücksichtigt. React Native Animated und Web-CSS bleiben die Bewegungsbasis. Der Charakter nutzt React Native SVG. Federparameter und Zustandswechsel sind an Motion und Rives Trennung von Bewegung und Zustand angelehnt. [Motion](https://motion.dev/docs/react-transitions) · [Rive](https://rive.app/) Rive, Lottie und zusätzliche JS-Bewegungsbibliotheken wurden als Alternativen geprüft und würden für diese Bewegungen zusätzliche Laufzeit oder Asset-Authoring erfordern.
 
 ## Referenzen und Lizenzen
 
 - [Impeccable](https://github.com/pbakaus/impeccable) und [Vercel React Best Practices](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices) dienten als Richtlinien für visuelle Hierarchie, konsistente Interaktionen und geringe Clientkosten. Keine fremden Design-Skills installiert und keine Vorlagendateien übernommen.
 - Die ergänzenden Repositories Anti Slop Atlas, Anti Slop Design, Design Pro, Codex Frontend Design und No Slop UI wurden als Vergleich geprüft. Mobbin, Finch, Duolingo und Neobrutalism dienten als Anregung für Navigation, Figurenreaktionen und Formen. Keine Assets oder Bildschirmkomposition dieser Angebote übernommen.
 - [WCAG 2.2](https://www.w3.org/WAI/standards-guidelines/wcag/) ist Ziel für Kontrast, Fokus, Labels und Bedienung. Automatisierte Tests ersetzen keine Prüfung auf echten Geräten oder mit Screenreadern.
-- Eigene Frühlingsillustration und vorhandene Repository-Grafiken. Feather-Icons kommen weiterhin aus Expo Vector Icons. Fraunces und DM Sans stehen unter SIL OFL 1.1. Web Push verwendet die [MIT-Bibliothek web-push](https://github.com/web-push-libs/web-push) serverseitig.
+- Eigene Vektorfigur, eigene Frühlingsillustration und vorhandene Repository-Grafiken. Feather-Icons kommen weiterhin aus Expo Vector Icons. Fraunces und DM Sans stehen unter SIL OFL 1.1. Web Push verwendet die [MIT-Bibliothek web-push](https://github.com/web-push-libs/web-push) serverseitig.
 - Behance, Land-book und Awwwards liessen sich im Recherchewerkzeug nicht lesen und wurden nicht als Grundlage verwendet.
 
 Bei neuen Ansichten zuerst die häufigste Handlung und den Leseweg im mobilen Format festlegen. Danach vorhandene Tokens, Zeilen und Zustände nutzen. Desktopaufteilung separat prüfen. Keine neuen Fremdassets oder Bewegungsbibliotheken ohne klaren Bedarf.

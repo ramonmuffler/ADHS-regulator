@@ -5,7 +5,7 @@ import { GoatSpeech } from './Garden';
 import { Goat } from './Goat';
 import { rewardsTotal } from './model';
 import { Button, Card, Chip, IconButton, LinkCard, Screen, Section, SymbolTile, Text, Toggle, colors, styles } from './ui';
-import { dailyVerse, nextFeelingVerse, translation, verseCategories, verseLicense, verseSource, verses, type Verse, type VerseCategory } from './verses';
+import { dailyVerse, nextFeelingVerse, translation, verseCategories, verseLicense, verseSource, youVersionChapter, verses, type Verse, type VerseCategory } from './verses';
 
 export function Profile() {
   const { data, today, changeSettings, open } = useApp();
@@ -93,7 +93,7 @@ function VerseCard({ verse, title }: { verse: Verse; title: string }) {
             ? previous.savedVerses.filter((id) => id !== verse.id) : [...previous.savedVerses, verse.id] }));
         }} />
       <Button tone="secondary" icon="share" label="Teilen" onPress={() => void share()} />
-      <Button tone="quiet" icon="external-link" label="Kapitel lesen" onPress={() => void Linking.openURL(verseSource(verse)).catch(() => {
+      <Button tone="quiet" icon="external-link" label="Kapitel lesen" onPress={() => void Linking.openURL(youVersionChapter(verse)).catch(() => {
         toast('Die Quelle konnte gerade nicht geöffnet werden.');
       })} />
     </View>
