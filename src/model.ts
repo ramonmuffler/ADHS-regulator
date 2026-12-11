@@ -14,6 +14,7 @@ export type Task = {
   skippedOn: Day | null;
   done: boolean;
   completedOn?: Day | null;
+  thoughtId?: string;
   steps: Step[];
 };
 export type Routine = {
@@ -51,13 +52,15 @@ export type Settings = {
   faith: boolean;
   goatName: string;
   fur: 'vanilla' | 'caramel' | 'grey';
-  outfit: 'none' | 'scarf' | 'bow' | 'bandana' | 'sweater' | 'dungarees' | 'raincoat' | 'floral' | 'cape' | 'pirate' | 'cardigan';
+  outfit: 'none' | 'scarf' | 'bow' | 'bandana' | 'sweater' | 'dungarees' | 'raincoat' | 'floral' | 'cape' | 'pirate' | 'cardigan' | 'gardenApron' | 'vest';
   backdrop: 'lavender' | 'mint' | 'peach' | 'sky' | 'butter' | 'rose';
-  accessory: 'none' | 'flower' | 'crown' | 'glasses' | 'beret';
+  accessory: 'none' | 'flower' | 'crown' | 'glasses' | 'beret' | 'butterfly';
+  goatExpression?: 'bright' | 'sleepy';
   accent: 'violet' | 'raspberry' | 'fern' | 'sunshine' | 'blue';
 };
 export type FocusSubject = { kind: 'task' | 'routine' | 'thought'; id: string };
-export type Thought = { id: string; title: string; note?: string; focusedOn?: Day; focusSessions?: number[] };
+export type JournalBlock = { id: string; createdAt: number | null; text: string };
+export type Thought = { id: string; title: string; note?: string; blocks?: JournalBlock[]; focusedOn?: Day; focusSessions?: number[] };
 export type Notice = { id: string; title: string; detail: string; at: number; read: boolean };
 
 export type Focus = {

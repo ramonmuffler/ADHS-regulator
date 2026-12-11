@@ -74,6 +74,6 @@ export function TimePicker({ label, value, onChange, optional = false }: {
 
 const local = StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 18, backgroundColor: '#32234377' },
-  sheet: { borderRadius: 26, padding: 17, gap: 12, backgroundColor: colors.bg, width: '100%', maxWidth: 440, maxHeight: '88%' },
+  sheet: { borderRadius: 10, padding: 17, gap: 12, backgroundColor: colors.bg, width: '100%', maxWidth: 440, maxHeight: '88%' },
   scroll: { flexGrow: 0, flexShrink: 1 },
 });

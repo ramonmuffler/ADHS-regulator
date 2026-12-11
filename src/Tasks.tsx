@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useApp } from './context';
 import { InfoButton } from './Help';
-import { addDays, award, id, newTask, priorities, rescheduleTask, toggleTaskDone, updateTask, validDay, validTime, whenLabel,
+import { addDays, award, id, newTask, rescheduleTask, toggleTaskDone, updateTask, validDay, validTime, whenLabel,
   type Task } from './model';
 import { TimePicker } from './TimePicker';
-import { Button, Card, Chip, CheckRow, Field, Icon, IconButton, Message, Screen, Section,
+import { Button, Card, Chip, CheckRow, Field, Icon, IconButton, LinkCard, Message, Screen, Section,
   Text, confirmAction, styles } from './ui';
 
 type Filter = 'Offen' | 'Inbox' | 'Termine' | 'Erledigt';
@@ -21,9 +21,10 @@ export function Tasks() {
     return task.kind === 'task' && !task.done && (filter === 'Offen' || (!task.due && task.priority !== today));
   }).sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999'));
   const groups = filter === 'Offen' ? [
-    { title: 'Neu planen', items: shown.filter((task) => task.due && task.due < today && task.skippedOn !== today) },
-    { title: 'Geplant', items: shown.filter((task) => task.due && task.due >= today && task.skippedOn !== today) },
-    { title: 'Inbox', items: shown.filter((task) => !task.due && task.skippedOn !== today) },
+    { title: 'Für heute', items: shown.filter((task) => (task.priority === today || task.due === today) && task.skippedOn !== today) },
+    { title: 'Neu planen', items: shown.filter((task) => task.due && task.due < today && task.priority !== today && task.skippedOn !== today) },
+    { title: 'Geplant', items: shown.filter((task) => task.due && task.due > today && task.priority !== today && task.skippedOn !== today) },
+    { title: 'Inbox', items: shown.filter((task) => !task.due && task.priority !== today && task.skippedOn !== today) },
     { title: 'Heute ausgelassen', items: shown.filter((task) => task.skippedOn === today) },
   ].filter((group) => group.items.length) : [{ title: filter, items: shown }];
 
@@ -63,12 +64,20 @@ export function TaskRow({ task, showDate = true, hint }: { task: Task; showDate?
     showDate && (task.due ? whenLabel(task.due, today) : 'Inbox'), task.time,
     appointment ? 'Termin' : 'Aufgabe',
     task.done ? 'Erledigt' : task.skippedOn === today ? 'Ausgelassen' : null,
-    task.priority === today ? 'Priorität' : null,
+    task.priority === today || task.due === today ? 'Für heute' : null,
+    task.thoughtId ? 'Aus einem Gedanken' : null,
     task.steps.length ? `${task.steps.filter((step) => step.done).length}/${task.steps.length} Schritte` : null,
   ].filter(Boolean).join(' · ');
-  return <Card tint={task.done ? 'mint' : appointment ? 'peach' : 'paper'} style={styles.between}>
+  return <Card tint={task.done ? 'mint' : appointment ? 'peach' : task.thoughtId ? 'lavender' : 'paper'} style={styles.between}>
     <IconButton name={task.done ? 'check-square' : 'square'} label={`${task.title} ${task.done ? 'wieder öffnen' : 'abhaken'}`}
       onPress={() => update((previous) => toggleTaskDone(previous, task.id))} />
+    {!task.done && !appointment && task.due !== today && task.priority !== today &&
+      <IconButton name="sun" label={`${task.title} heute einplanen`} onPress={() => {
+        update((state) => {
+          const current = state.tasks.find((entry) => entry.id === task.id);
+          return current ? updateTask(state, { ...current, due: today, priority: null, skippedOn: null }) : state;
+        });
+      }} />}
     <Pressable accessibilityRole="button" accessibilityLabel={[task.title, details, hint, 'Details öffnen'].filter(Boolean).join(', ')}
       onPress={() => open({ name: 'task', id: task.id })} style={({ pressed }) => [styles.flex, styles.between, pressed && styles.pressed]}>
       <View style={styles.flex}><Text variant="label">{task.title}</Text><Text variant="small" tone="muted">{details}</Text>
@@ -78,15 +87,15 @@ export function TaskRow({ task, showDate = true, hint }: { task: Task; showDate?
   </Card>;
 }
 
-export function TaskEditor({ taskId, kind = 'task', initialDate }: { taskId?: string; kind?: Task['kind']; initialDate?: string }) {
-  const { data, today, update, startFocus, toast, back } = useApp();
+export function TaskEditor({ taskId, kind = 'task', initialDate, thoughtId }: { taskId?: string; kind?: Task['kind']; initialDate?: string; thoughtId?: string }) {
+  const { data, today, update, startFocus, toast, back, open } = useApp();
   const existing = data.tasks.find((task) => task.id === taskId);
-  const [draft, setDraft] = useState(() => existing ?? { ...newTask('', kind), due: initialDate ?? null });
+  const source = data.parking.find((entry) => entry.id === (existing?.thoughtId ?? thoughtId));
+  const [draft, setDraft] = useState(() => existing ?? { thoughtId, ...newTask(source?.title ?? '', kind), due: initialDate ?? null });
   const [stepTitle, setStepTitle] = useState('');
   const [message, setMessage] = useState('');
   const appointment = draft.kind === 'appointment';
   const tomorrow = addDays(today, 1);
-  const isToday = draft.priority === today;
   const patch = (change: Partial<Task>) => setDraft((current) => ({ ...current, ...change }));
 
   function ready() {
@@ -100,10 +109,6 @@ export function TaskEditor({ taskId, kind = 'task', initialDate }: { taskId?: st
     }
     if ((draft.time && (!draft.due || !validTime(draft.time))) || (appointment && !draft.time)) {
       setMessage('Bitte gib eine Uhrzeit im Format HH:MM mit Datum ein.');
-      return null;
-    }
-    if (isToday && priorities(data, today).filter((task) => task.id !== draft.id).length >= 3) {
-      setMessage('Heute sind schon drei Prioritäten ausgewählt. Du kannst eine davon austauschen.');
       return null;
     }
     setMessage('');
@@ -168,9 +173,10 @@ export function TaskEditor({ taskId, kind = 'task', initialDate }: { taskId?: st
       <Field label={appointment ? 'Name des Termins' : 'Name der Aufgabe'} value={draft.title} maxLength={150}
         onChangeText={(title) => patch({ title })} placeholder={appointment ? 'Zum Beispiel Zahnarzt' : 'Zum Beispiel Wäsche sortieren'} />
       {existing && <CheckRow label="Erledigt" checked={draft.done} onPress={check} />}
-      {!appointment && <CheckRow label="Als Priorität für heute" checked={isToday}
-        onPress={() => patch({ priority: isToday ? null : today, skippedOn: null })} />}
+
     </Card>
+    {source && existing && <LinkCard icon="book-open" tint="lavender" title={source.title} detail="Verknüpfter Gedanke"
+      onPress={() => open({ name: 'thought', id: source.id })} />}
     {!appointment && existing && !draft.done && <Button tone="light" icon="play" label="2 Minuten anfangen" onPress={() => save(true)} />}
     {existing && !existing.done && <View style={styles.wrap}>
       {existing.due !== tomorrow && <Button tone="secondary" icon="arrow-right" label="Auf morgen" onPress={move} />}

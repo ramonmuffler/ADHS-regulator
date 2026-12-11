@@ -1,0 +1,16 @@
+@font-face{font-family:Fraunces;src:url('/fonts/Fraunces.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:'DM Sans';src:url('/fonts/DM-Sans.ttf') format('truetype');font-weight:100 1000;font-display:swap}
+:root{color-scheme:light;--cream:#f8f3e6;--ink:#282b22;--focus:#7c3f53;--ease:cubic-bezier(.2,.65,.25,1)}
+html,body{background:var(--cream);overscroll-behavior-y:none}
+:focus-visible{outline:3px solid var(--focus)!important;outline-offset:-3px}
+[role=button],[role=tab],button{transition:filter 130ms var(--ease),background-color 130ms var(--ease)}
+@media(hover:hover){[role=button]:hover,[role=tab]:hover,button:hover{filter:brightness(.96)}}
+.spring-garden{height:clamp(135px,24vw,240px);overflow:hidden;border:1px solid #a3af90;border-radius:10px 10px 0 0;margin-bottom:-25px;pointer-events:none}
+.spring-garden-filled{height:100%;margin-bottom:0;background:#9dbb8b}
+.spring-garden svg{width:100%;height:100%;display:block}
+.spring-garden-filled svg{height:155px}
+.garden-wind{transform-origin:50% 100%;animation:garden-wind 11s ease-in-out infinite alternate}
+.garden-wildflowers{animation-duration:7s}
+.spring-still *{animation:none}
+@keyframes garden-wind{from{transform:skewX(-1.5deg)}to{transform:skewX(1.5deg)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

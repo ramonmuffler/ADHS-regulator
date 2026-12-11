@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Platform, View } from 'react-native';
 import { useApp } from './context';
 import { exportData } from './export-data';
 import { DayPreferences, DifficultyChoices, DisplayPreferences, GoalChoices, ReminderPreferences, SavedTimePair } from './Preferences';
@@ -27,12 +27,15 @@ export function SettingsScreen() {
   }
 
   return <Screen title="Einstellungen">
+    {Platform.OS === 'web' && <Section title="Auf dem Handy installieren"><Card tint="mint">
+      <Text>Öffne diese Seite auf dem Pixel in Chrome. Wähle im Browsermenü «Zum Startbildschirm hinzufügen» und dann «Installieren».</Text>
+    </Card></Section>}
     <Section title="Benachrichtigungen">
       <Card>
         {reminderStatus === 'unsupported'
-          ? <Message>Lokale Benachrichtigungen sind auf iPhone und Android verfügbar.</Message>
+          ? <Message>Für Handy-Mitteilungen brauchst du einen Browser mit Web Push oder die installierte native App.</Message>
           : <>
-            <Toggle label="Lokale Erinnerungen" value={settings.reminders} onChange={(value) => {
+            <Toggle label="Handy-Mitteilungen" value={settings.reminders} onChange={(value) => {
               if (!requesting) void toggleReminders(value);
             }} />
             {reminderStatus === 'denied' && <>
@@ -41,7 +44,7 @@ export function SettingsScreen() {
                 toast('Die Geräteeinstellungen konnten nicht geöffnet werden.');
               })} />
             </>}
-            {reminderStatus === 'error' && <Message>Die Erinnerungen konnten gerade nicht aktualisiert werden.</Message>}
+            {reminderStatus === 'error' && <Message>{Platform.OS === 'web' ? 'Web Push ist nicht erreichbar. Die Online-Version braucht eine eingerichtete Push-Verbindung.' : 'Die Erinnerungen konnten gerade nicht aktualisiert werden.'}</Message>}
           </>}
         <ReminderPreferences settings={settings} change={changeSettings} />
         <Toggle label="Täglicher Check-in" value={settings.dailyReminder}

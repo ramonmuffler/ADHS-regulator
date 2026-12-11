@@ -17,11 +17,16 @@ const accents = {
   sunshine: ['#E7AC4C', '#BB7F30'], blue: ['#6A9CD2', '#4777B0'],
 };
 
-export function Goat({ settings, size = 116, animate = false, decorative = false, scene = false, chewing = false }: {
-  settings: Settings; size?: number; animate?: boolean; decorative?: boolean; scene?: boolean; chewing?: boolean;
+export type GoatMood = 'idle' | 'happy' | 'excited' | 'sleepy' | 'curious' | 'celebrating' | 'relaxed' | 'proud' | 'surprised' | 'encouraging';
+
+export function Goat({ settings, size = 116, animate = false, decorative = false, scene = false, chewing = false, mood = 'idle' }: {
+  settings: Settings; size?: number; animate?: boolean; decorative?: boolean; scene?: boolean; chewing?: boolean; mood?: GoatMood;
 }) {
   const reduced = useReducedMotion(settings.reduceMotion);
+  const expressive = mood !== 'idle' && mood !== 'sleepy' && mood !== 'relaxed';
+  const [reaction] = useState(() => new Animated.Value(0));
   const [offset] = useState(() => new Animated.Value(0));
+  const [blink] = useState(() => new Animated.Value(0));
   const [nibble] = useState(() => new Animated.Value(0));
   useEffect(() => {
     if (!animate || reduced) {
@@ -46,13 +51,46 @@ export function Goat({ settings, size = 116, animate = false, decorative = false
     bounce.start();
     return () => bounce.stop();
   }, [chewing, nibble, reduced]);
+  useEffect(() => {
+    blink.setValue(0);
+    if (!animate || reduced) return;
+    const cycle = Animated.loop(Animated.sequence([
+      Animated.delay(5200),
+      Animated.timing(blink, { toValue: 1, duration: 90, useNativeDriver: true }),
+      Animated.timing(blink, { toValue: 0, duration: 125, useNativeDriver: true }),
+    ]));
+    cycle.start();
+    return () => cycle.stop();
+  }, [animate, blink, reduced]);
+  useEffect(() => {
+    reaction.setValue(0);
+    if (!expressive || reduced) return;
+    const gesture = Animated.sequence([
+      Animated.timing(reaction, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      Animated.delay(180),
+      Animated.timing(reaction, { toValue: 0, duration: 480, useNativeDriver: true }),
+    ]);
+    gesture.start();
+    return () => gesture.stop();
+  }, [expressive, mood, reaction, reduced]);
   const [accent, shade] = accents[settings.accent];
   return <View accessible={!decorative} accessibilityRole="image" accessibilityLabel={settings.goatName}
     accessibilityElementsHidden={decorative} importantForAccessibility={decorative ? 'no-hide-descendants' : 'yes'}
     style={{ width: size, height: size, borderRadius: size * 0.42, backgroundColor: scene ? 'transparent' : goatBackdrops[settings.backdrop] }}>
     <Animated.View style={{ height: size, width: size, transform: [{ translateY: offset },
-      { translateY: nibble.interpolate({ inputRange: [0, 1], outputRange: [0, -size * .025] }) }] }}>
+      { translateY: nibble.interpolate({ inputRange: [0, 1], outputRange: [0, -size * .025] }) },
+      { rotate: reaction.interpolate({ inputRange: [0, 1], outputRange: ['0deg', mood === 'curious' ? '-7deg' : '4deg'] }) },
+      { scale: reaction.interpolate({ inputRange: [0, 1], outputRange: [1, mood === 'celebrating' || mood === 'excited' ? 1.10 : 1.035] }) }] }}>
       <Image source={goats[settings.fur]} style={{ width: size, height: size }} />
+      {[.357, .604].map(left => <Animated.View key={left} style={{
+        position: 'absolute', left: size * left, top: size * .377, width: size * .042, height: size * .035,
+        borderRadius: size, borderBottomWidth: Math.max(1, size * .012), borderColor: '#573B34',
+        backgroundColor: { vanilla: '#F9DFC5', caramel: '#E7B587', grey: '#DCD3D2' }[settings.fur],
+        opacity: (settings.goatExpression === 'sleepy' || mood === 'sleepy') && !chewing ? 1 : blink,
+      }} />)}
+      {settings.accessory === 'butterfly' && <View style={{ position: 'absolute', left: size * .66, top: size * .28 }}>
+        <Blossom size={size * .17} petals={4} petal={accent} shadow="#E6A3B4" center="#704B45" />
+      </View>}
       <GoatWardrobe outfit={settings.outfit} size={size} accent={accent} shade={shade} />
       {settings.outfit === 'scarf' && <>
         <View style={[style.scarf, { top: size * 0.632, left: size * 0.318, width: size * 0.36, height: size * 0.074, backgroundColor: accent }]} />

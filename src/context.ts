@@ -3,12 +3,12 @@ import type { Data, Day, FocusSubject, Settings, Tab } from './model';
 import type { HelpTopic } from './Help';
 
 export type Route =
-  | { name: 'task'; id?: string; kind?: 'task' | 'appointment'; date?: Day }
+  | { name: 'task'; id?: string; kind?: 'task' | 'appointment'; date?: Day; thoughtId?: string }
   | { name: 'routine'; id: string; date?: Day }
   | { name: 'routineEdit'; id?: string }
   | { name: 'help'; topic: HelpTopic }
   | { name: 'thought'; id: string }
-  | { name: 'settings' | 'verses' | 'onboarding' | 'calendar' | 'meadow' | 'customize' | 'notices' };
+  | { name: 'journal' | 'settings' | 'verses' | 'onboarding' | 'calendar' | 'meadow' | 'customize' | 'notices' };
 
 export type ReminderStatus = 'ok' | 'denied' | 'unsupported' | 'error';
 

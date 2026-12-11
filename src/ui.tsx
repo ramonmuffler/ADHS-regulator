@@ -6,10 +6,18 @@ import type { Settings } from './model';
 import { weekdays } from './model';
 
 export const colors = {
-  bg: '#FFF9F2', paper: '#FFFFFF', ink: '#2D263C', muted: '#625669', purple: '#654488',
-  dark: '#432E58', stroke: '#E8DCE0', lavender: '#EADCF8', lightPurple: '#F9F0FF',
-  lilacInk: '#543768', mint: '#DDF2DF', mintInk: '#284D3B', peach: '#FFEADB',
-  rose: '#FCE2EA', roseInk: '#772A4B', butter: '#FFF1B6', sky: '#E1F2FF',
+  bg: '#F8F3E6', paper: '#FFFCF4', ink: '#282B22', muted: '#5A5B4D', purple: '#344F39',
+  dark: '#293D30', stroke: '#C7C3AE', lavender: '#EEE5F4', lightPurple: '#F5EFF7',
+  lilacInk: '#53425C', mint: '#DFE9CA', mintInk: '#334C35', peach: '#F3D9C9',
+  rose: '#F2D9DE', roseInk: '#78374B', butter: '#F5E6AA', sky: '#E0ECED',
+  focus: '#7C3F53', warning: '#85520C', error: '#863826',
+} as const;
+export const design = {
+  spacing: { xs: 4, sm: 8, md: 16, lg: 24, xl: 36 },
+  radius: { small: 4, control: 6, panel: 10 },
+  duration: { press: 130, transition: 240 },
+  breakpoint: { desktop: 1024 },
+  layer: { overlay: 3 },
 } as const;
 export type IconName = ComponentProps<typeof Feather>['name'];
 const Appearance = createContext<Pick<Settings, 'font' | 'contrast'>>({ font: 'normal', contrast: false });
@@ -19,7 +27,7 @@ export function Icon({ name, color = colors.purple, size = 20 }: { name: IconNam
   return <Feather name={name} size={size} color={color} accessibilityElementsHidden importantForAccessibility="no" />;
 }
 
-const sizes = { title: 32, hero: 34, section: 21, label: 16, body: 16, small: 14, caption: 12, timer: 65 };
+const sizes = { title: 42, hero: 42, section: 24, label: 16, body: 16, small: 14, caption: 12, timer: 65 };
 type Variant = keyof typeof sizes;
 
 export function Text({ variant = 'body', tone = 'ink', style, ...props }: TextProps &
@@ -32,15 +40,15 @@ export function Text({ variant = 'body', tone = 'ink', style, ...props }: TextPr
   const color = contrast && tone === 'muted' ? colors.ink : colors[tone];
   return <NativeText {...props} style={[
     { color, fontSize: size, lineHeight, fontWeight: bold ? '700' : '400' },
-    variant === 'hero' && styles.editorial, variant === 'caption' && styles.caption,
+    (['hero', 'title', 'section'].includes(variant) ? styles.editorial : styles.bodyFont), variant === 'caption' && styles.caption,
     variant === 'timer' && styles.timer, style,
   ]} />;
 }
 
-export function Screen({ children, title, subtitle, right, scrollRef }: {
-  children: ReactNode; title?: string; subtitle?: string; right?: ReactNode; scrollRef?: Ref<ScrollViewInstance>;
+export function Screen({ children, title, subtitle, right, scrollRef, wide = false }: {
+  children: ReactNode; title?: string; subtitle?: string; right?: ReactNode; scrollRef?: Ref<ScrollViewInstance>; wide?: boolean;
 }) {
-  return <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
+  return <ScrollView ref={scrollRef} keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={[styles.content, !wide && { maxWidth: 780 }]}>
     {title && <View style={styles.heading}>
       <View style={styles.flex}><Text variant="title" accessibilityRole="header">{title}</Text>
         {subtitle && <Text tone="muted">{subtitle}</Text>}</View>
@@ -171,12 +179,12 @@ export function LinkCard({ icon, title, detail, onPress, tint }: { icon: IconNam
   onPress: () => void; tint?: TileTint }) {
   return <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={detail ? `${title}, ${detail}` : title}
     style={({ pressed }) => pressed && styles.pressed}>
-    <Card style={styles.between}>
+    <View style={[styles.between, styles.linkRow]}>
       <SymbolTile icon={icon} tint={tint} />
       <View style={styles.flex}><Text variant="label">{title}</Text>
         {detail && <Text variant="small" tone="muted">{detail}</Text>}</View>
       <Icon name="chevron-right" size={18} />
-    </Card>
+    </View>
   </Pressable>;
 }
 
@@ -186,7 +194,7 @@ export function Progress({ value, label, color = colors.purple, track = colors.l
   const percent = Math.min(100, Math.max(0, Math.round(value * 100)));
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={label}
     accessibilityValue={{ min: 0, max: 100, now: percent }} style={[styles.progress, { backgroundColor: track }]}>
-    <View style={{ backgroundColor: color, width: `${percent}%`, height: '100%', borderRadius: 8 }} />
+    <View style={{ backgroundColor: color, width: `${percent}%`, height: '100%', borderRadius: design.radius.small }} />
   </View>;
 }
 
@@ -207,36 +215,38 @@ export function confirmAction(title: string, detail: string, label: string, onCo
 
 export const styles = StyleSheet.create({
   scroll: { flex: 1 },
-  content: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 28, gap: 20, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  content: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 36, gap: design.spacing.lg, width: '100%', maxWidth: 1120, alignSelf: 'center' },
   heading: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
   section: { gap: 9 },
   flex: { flex: 1, minWidth: 0, gap: 3 },
-  card: { gap: 12, borderRadius: 22, borderWidth: 1, borderColor: colors.stroke, padding: 15 },
+  card: { gap: 12, borderRadius: design.radius.panel, borderWidth: 1, borderColor: colors.stroke, padding: 15 },
   between: { flexDirection: 'row', alignItems: 'center', gap: 11 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { minHeight: 48, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1,
+  button: { minHeight: 48, paddingVertical: 10, paddingHorizontal: 14, borderRadius: design.radius.control, borderWidth: 1,
     flexDirection: 'row', gap: 8, justifyContent: 'center', alignItems: 'center' },
   buttonLabel: { textAlign: 'center', flexShrink: 1 },
-  iconButton: { width: 48, height: 48, borderRadius: 16, borderColor: colors.stroke, borderWidth: 1,
+  iconButton: { width: 48, height: 48, borderRadius: design.radius.control, borderColor: colors.stroke, borderWidth: 1,
     backgroundColor: colors.paper, alignItems: 'center', justifyContent: 'center' },
-  chip: { minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, backgroundColor: colors.paper,
+  chip: { minHeight: 48, paddingVertical: 8, paddingHorizontal: 12, borderRadius: design.radius.control, backgroundColor: colors.paper,
     borderWidth: 1, borderColor: colors.stroke, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 5 },
   chipSelected: { backgroundColor: colors.purple, borderColor: colors.purple },
   pressed: { opacity: 0.72 },
   disabled: { opacity: 0.5 },
   field: { gap: 7 },
-  input: { minHeight: 50, borderWidth: 1, borderColor: colors.stroke, borderRadius: 15, backgroundColor: colors.paper,
-    color: colors.ink, paddingHorizontal: 13, paddingVertical: 9 },
+  input: { minHeight: 50, borderWidth: 1, borderColor: colors.stroke, borderRadius: design.radius.control, backgroundColor: colors.paper,
+    color: colors.ink, fontFamily: Platform.OS === 'web' ? 'DM Sans, system-ui, sans-serif' : undefined, paddingHorizontal: 13, paddingVertical: 9 },
   multiline: { minHeight: 98, textAlignVertical: 'top' },
+  linkRow: { minHeight: 58, borderBottomWidth: 1, borderColor: colors.stroke, paddingVertical: 8, paddingHorizontal: 5 },
   checkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: 11, paddingVertical: 5 },
-  check: { width: 24, height: 24, borderRadius: 8, backgroundColor: colors.paper, borderColor: colors.muted,
+  check: { width: 24, height: 24, borderRadius: design.radius.small, backgroundColor: colors.paper, borderColor: colors.muted,
     borderWidth: 1.3, alignItems: 'center', justifyContent: 'center' },
   checkDone: { backgroundColor: colors.purple, borderColor: colors.purple },
-  symbol: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  progress: { height: 7, borderRadius: 8, overflow: 'hidden' },
+  symbol: { width: 44, height: 44, borderRadius: design.radius.control, alignItems: 'center', justifyContent: 'center' },
+  progress: { height: 7, borderRadius: design.radius.small, overflow: 'hidden' },
   switch: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
-  editorial: { fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', web: 'Georgia, serif' }), letterSpacing: -0.8 },
+  editorial: { fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', web: 'Fraunces, Georgia, serif' }), letterSpacing: -0.8 },
+  bodyFont: { fontFamily: Platform.OS === 'web' ? 'DM Sans, system-ui, sans-serif' : undefined },
   caption: { letterSpacing: 1 },
   timer: { fontVariant: ['tabular-nums'], letterSpacing: -2, textAlign: 'center' },
 });

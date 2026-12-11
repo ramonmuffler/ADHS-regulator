@@ -61,7 +61,7 @@ export function useStore() {
         setWatering({ id: id(), day, ratio: gardenProgress(next.tasks, day).ratio, bloom });
       }
       if (bloom) next = addNotice(next, { id: `bloom:${day}`, at: now,
-        title: 'Deine Blume ist auf der Wiese', detail: 'Du hast mindestens vier Aufgaben und alles Geplante für heute geschafft.' });
+        title: 'Deine Blume ist auf der Wiese', detail: 'Du hast drei Aufgaben geschafft.' });
     }
     const bundles = next.garden.bundles - previous.garden.bundles;
     if (bundles > 0) setBundleAward({ id: id(), count: bundles });

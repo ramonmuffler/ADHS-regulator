@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useApp } from './context';
 import { HomeGoat, TodayFlower } from './Garden';
 import { InfoButton } from './Help';
 import { routineStatus } from './Routines';
-import { dateAt, focusCandidate, formatDay, newTask, nextAppointment, priorities, remainingMs, routineOn,
-  toggleTaskDone, updateTask, type Task } from './model';
+import { dateAt, focusCandidate, formatDay, id, newTask, nextAppointment, priorities, remainingMs, routineOn,
+  updateTask } from './model';
 import { TaskRow } from './Tasks';
-import { Button, Card, CheckRow, Field, IconButton, LinkCard, Screen, Section,
+import { Button, Card, Chip, Field, IconButton, LinkCard, Screen, Section,
   Text, colors, styles } from './ui';
 
 export function Today() {
   const { data, today, now, open, selectTab, startFocus, welcome, dismissWelcome } = useApp();
+  const wide = useWindowDimensions().width >= 1024;
   const picks = priorities(data, today);
   const fixed = data.tasks.filter((task) => task.skippedOn !== today && !picks.includes(task) &&
     task.due === today)
@@ -33,7 +34,7 @@ export function Today() {
     : undefined;
   const focusText = step ?? emptyFocusCopy(data.settings.goals, data.settings.hurdles);
 
-  return <Screen>
+  return <Screen wide>
     <View style={styles.between}>
       <View style={styles.flex}>
         <Text variant="caption" tone="purple">{formatDay(today, { weekday: 'long', day: 'numeric', month: 'long' }).toUpperCase()}</Text>
@@ -50,23 +51,34 @@ export function Today() {
       <Button tone="secondary" icon="calendar" label="Kalender" style={local.calendarShortcut} onPress={() => open({ name: 'calendar' })} />
     </View>
 
-    <HomeGoat />
+    <View style={[local.spread, wide && local.wide]}>
+    <View style={[local.mainColumn, wide && { flex: 1.55 }]}>
+    {!wide && <HomeGoat />}
+    <CaptureForm />
 
     <Section title="Heute fest eingeplant">
       {!picks.length && !fixed.length && !routines.length && <Card tint="sky"><Text>Heute ist noch nichts fest eingeplant.</Text></Card>}
-      {picks.length > 0 && <Card tint="rose" style={local.priorities}>
-        <Text variant="label">Meine Prioritäten</Text>
-        {picks.map((task) => <TaskRow key={task.id} task={task} />)}
-      </Card>}
-      {fixed.map((task) => <TaskRow key={task.id} task={task} hint={task.id === appointment?.id ? departLabel : undefined} />)}
-      {routines.map((routine) => {
+        {routines.map((routine) => {
         const status = routineStatus(routine, today);
         return <LinkCard key={routine.id} title={routine.title} tint={status.tint} icon={status.icon}
           detail={['Routine', routine.time, status.label].filter(Boolean).join(' · ')}
           onPress={() => open({ name: 'routine', id: routine.id })} />;
       })}
+    {picks.length > 0 && <Card tint="rose" style={local.priorities}>
+        <Text variant="label">Für heute vorgesehen</Text>
+        {picks.map((task) => <TaskRow key={task.id} task={task} />)}
+      </Card>}
+      {fixed.map((task) => <TaskRow key={task.id} task={task} hint={task.id === appointment?.id ? departLabel : undefined} />)}
     </Section>
 
+    {otherTasks.length > 0 && <Section title="Weitere offene Aufgaben">
+      <Text variant="small" tone="muted">Aus der Inbox und aus deinen bisherigen Plänen.</Text>
+      {otherTasks.slice(0, 5).map((task) => <TaskRow key={task.id} task={task} />)}
+      {otherTasks.length > 5 && <Button label="Alle offenen Aufgaben" tone="quiet" onPress={() => selectTab('tasks')} />}
+    </Section>}
+    </View>
+    <View style={[local.mainColumn, wide && { flex: 1 }]}>
+    {wide && <HomeGoat />}
     <Card tint="dark" style={local.hero}>
       <View style={styles.flex}>
         <Text variant="section" tone="paper">Ein kleiner Schritt reicht.</Text>
@@ -78,11 +90,6 @@ export function Today() {
         onPress={() => currentFocus ? selectTab('focus') : startFocus(candidate?.id ?? null)} />
     </Card>
 
-    {otherTasks.length > 0 && <Section title="Weitere offene Aufgaben">
-      <Text variant="small" tone="muted">Aus der Inbox und aus deinen bisherigen Plänen.</Text>
-      <Card>{otherTasks.slice(0, 5).map((task) => <TodayTask key={task.id} task={task} />)}</Card>
-      {otherTasks.length > 5 && <Button label="Alle offenen Aufgaben" tone="quiet" onPress={() => selectTab('tasks')} />}
-    </Section>}
     <TodayFlower />
     {welcome && <Card tint="mint">
       <Text variant="section">Schön, dass du wieder da bist.</Text>
@@ -93,34 +100,33 @@ export function Today() {
     {appointment && appointment.due !== today && <Section title="Nächster Termin">
       <TaskRow task={appointment} hint={departLabel} />
     </Section>}
-    <Section title="Schnell erfassen"><CaptureForm /></Section>
+    </View></View>
   </Screen>;
-}
-
-function TodayTask({ task }: { task: Task }) {
-  const { open, update } = useApp();
-  return <View style={styles.between}>
-    <View style={styles.flex}><CheckRow label={task.title} checked={task.done}
-      onPress={() => update((previous) => toggleTaskDone(previous, task.id))} /></View>
-    <IconButton name="chevron-right" label={`${task.title} bearbeiten`} onPress={() => open({ name: 'task', id: task.id })} />
-  </View>;
 }
 
 function CaptureForm() {
   const [draft, setDraft] = useState('');
-  const { update, toast } = useApp();
+  const { update, toast, open, today, data } = useApp();
+  const [mode, setMode] = useState<"task" | "thought">("task");
   function capture() {
     const title = draft.trim();
     if (!title) return;
-    const task = newTask(title);
-    update((previous) => updateTask(previous, task));
+    if (mode === 'thought') update((state) => ({ ...state, parking: [{ id: id(), title }, ...state.parking] }));
+    else update((previous) => updateTask(previous, newTask(title)));
     setDraft('');
-    toast('In deiner Inbox gespeichert.');
+    toast(mode === 'thought' ? 'Im Journal gespeichert.' : 'In deiner Inbox gespeichert.');
   }
-  return <Card>
+  return <Card tint="butter">
+    <Text variant="section">Schnell erfassen</Text>
+    <View style={styles.wrap}>
+      <Chip label="Aufgabe" selected={mode === 'task'} onPress={() => setMode('task')} />
+      <Chip label="Gedanke" selected={mode === 'thought'} onPress={() => setMode('thought')} />
+      <Button tone="secondary" icon="calendar" label="Termin" onPress={() => open({ name: 'task', kind: 'appointment', date: today })} />
+    </View>
     <Field label="Was möchtest du festhalten?" placeholder="Zum Beispiel Post öffnen" value={draft} onChangeText={setDraft}
       maxLength={150} returnKeyType="done" onSubmitEditing={capture} />
-    <Button tone="secondary" icon="plus" label="In die Inbox" onPress={capture} disabled={!draft.trim()} />
+    <Button tone="secondary" icon="plus" label={mode === 'thought' ? 'Ins Journal' : 'In die Inbox'} onPress={capture} disabled={!draft.trim()} />
+    {!!data.parking.length && <Button tone="quiet" icon="book-open" label="Journal öffnen" onPress={() => open({ name: 'journal' })} />}
   </Card>;
 }
 
@@ -133,6 +139,9 @@ function emptyFocusCopy(goals: string[], hurdles: string[]) {
 }
 
 const local = StyleSheet.create({
+  spread: { gap: 24 },
+  wide: { flexDirection: "row", alignItems: "flex-start" },
+  mainColumn: { gap: 20, minWidth: 0 },
   hero: { padding: 17, gap: 16 },
   heroSupport: { marginTop: 6 },
   priorities: { gap: 4, paddingVertical: 8 },

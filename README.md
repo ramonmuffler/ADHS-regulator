@@ -5,12 +5,12 @@ Eine iPhone- und Android-App zur Alltagsorganisation. Sie hilft, Aufgaben festzu
 ## Was im MVP enthalten ist
 
 - Sieben überspringbare Einrichtungsschritte. Bei «Was soll leichter werden?» kannst du mehrere Hilfen auswählen.
-- Tagesübersicht mit bis zu drei selbst gewählten Prioritäten, fix eingeplanten Terminen, Aufgaben und Routinen, weiteren offenen Aufgaben und Schnelleingabe.
+- Tagesübersicht mit direkt für heute einplanbaren Aufgaben, fix eingeplanten Terminen, Aufgaben und Routinen, weiteren offenen Aufgaben und Schnelleingabe.
 - Aufgaben und Termine direkt in den Listen abhaken. In den Details kannst du bis zu sechs Schritte festhalten und Einträge verschieben oder auslassen. Uhrzeiten wählst du per Schnellwahl oder über Stunden und Minuten.
 - Pausierbarer Fokus-Timer für eine Aufgabe, eine Routine, einen geparkten Gedanken oder freien Fokus. Du kannst das Ziel über das Menü am unteren Rand wechseln. Nach dem Aufgabenfokus fragt die App, ob die Aufgabe erledigt ist. Gedanken lassen sich mehrfach auswählen. Notizen und Fokuszeiten sind unter **Nachgedacht** sichtbar.
 - Wiederkehrende Checklisten nach Wochentag mit sichtbarem Status. Fortschritt, Auslassen und einmaliges Verschieben gelten für den betreffenden Tag.
 - Im Kalender kannst du von der voreingestellten Tagesagenda zur Wochenagenda wechseln. Beide zeigen Routinen samt Status, geplante Einträge und erledigte Aufgaben. Wähle im Monatskalender darunter ein Datum, um direkt hinzuspringen.
-- Die Tagesblume wird beim Abhaken einer Aufgabe gegossen. Für eine Blume auf der Wiese braucht es mindestens vier erledigte Aufgaben und alles, was für heute geplant ist. Erledigte Inbox-Aufgaben zählen mit. Jede erstmals erledigte Aufgabe bringt eine Karotte, die Tagesblüte zwei weitere.
+- Die Tagesblume wird beim Abhaken einer Aufgabe gegossen. Für eine Blume auf der Wiese braucht es drei erledigte Aufgaben am selben Tag. Erledigte Inbox-Aufgaben zählen mit. Jede erstmals erledigte Aufgabe bringt eine Karotte, die Tagesblüte zwei weitere.
 - In **Wiese öffnen** kannst du Ziegli füttern. Je fünf aktive Fokusminuten gibt ein ganzes Rüeblibündel. Kurze Sitzungen zählen zusammen. Neue Bündel erscheinen mit einer kurzen Animation und in den Mitteilungen. Beim Füttern gibt es Herzen und Knuspergeräusche.
 - Unter **Profil → Ziegli gestalten** bleibt Ziegli beim Ausprobieren von Kleidung, Farben und Accessoires sichtbar. Gesammelte Blumen bleiben erhalten, auch wenn du später den Tagesplan anpasst. Die Info-Schaltflächen erklären die jeweilige Ansicht.
 - Das Ziegli zeigt den Vers des Tages in einer Sprechblase. Im Bereich **I need a verse** wechselt der Vers bei jedem Antippen eines Gefühls. Neue Profile zeigen Bibelverse standardmässig an. Im Profil kannst du sie jederzeit ausschalten. Die Verse stammen aus der gemeinfreien Lutherbibel 1912 und stehen mit Referenz, Übersetzung und Kapitelquelle in der App. [eBible.org und Nutzungsrechte](https://ebible.org/find/details.php?id=deu1912)
@@ -29,7 +29,20 @@ npm start
 
 Für einen schnellen Test im selben WLAN öffnest du den QR-Code mit Expo Go auf Android oder mit der Kamera auf dem iPhone. Verwende die zu Expo SDK 58 passende Expo-Go-Version. Wenn der Rechner im WLAN nicht erreichbar ist, versuche `npm start -- --tunnel`. Der Entwicklungsserver stellt das Bundle bereit. Ein installiertes APK oder ein TestFlight-Build braucht diesen Server im Betrieb nicht. [Expo-Entwicklungsstart](https://docs.expo.dev/get-started/start-developing/)
 
-`npm run web` startet eine Browser-Vorschau für die Oberfläche. `npm run android` startet mit eingerichtetem Android-SDK auf einem angeschlossenen Gerät oder Emulator. `npm run ios` startet mit Xcode auf macOS. In der Browser-Vorschau gibt es keine nativen Erinnerungen.
+`npm run web` startet eine Browser-Vorschau für die Oberfläche. `npm run android` startet mit eingerichtetem Android-SDK auf einem angeschlossenen Gerät oder Emulator. `npm run ios` startet mit Xcode auf macOS. Web-Push-Mitteilungen benötigen das konfigurierte Cloudflare-Backend.
+
+## Installierbare Web-App und Cloudflare
+
+`npm run build:web` erstellt den statischen Export in `dist/pwa` inklusive Manifest, lokalen Schriften, Service Worker und Offline-Cache. Für einen lokalen Test kannst du den Ordner über HTTP auf localhost bereitstellen. Nach dem ersten erfolgreichen Laden und Cachen ist die Web-App offline startbar. Ein Cloudflare-Worker liefert beide Teile über dieselbe HTTPS-Origin aus.
+
+### Einmalige Einrichtung für Web Push
+
+1. `npx wrangler login` und `npx wrangler d1 create adhs-regulator-reminders` ausführen. Die ausgegebene Datenbank-ID in `wrangler.jsonc` einsetzen.
+2. `npx wrangler d1 execute adhs-regulator-reminders --remote --file worker/schema.sql` ausführen.
+3. Mit `npx web-push generate-vapid-keys` ein Schlüsselpaar erzeugen. `npx wrangler secret put VAPID_PUBLIC_KEY`, `npx wrangler secret put VAPID_PRIVATE_KEY` und `npx wrangler secret put VAPID_SUBJECT` ausführen. Für den Subject-Wert eine Kontaktadresse als `mailto:adresse@example.org` verwenden. Schlüssel nicht committen.
+4. `npm run build:web` und danach `npx wrangler deploy` ausführen. Auf dem Pixel die HTTPS-Adresse in Chrome öffnen und im Browsermenü **Zum Startbildschirm hinzufügen → Installieren** wählen. In **Profil → Einstellungen → Handy-Mitteilungen** erlauben und eine eigene Erinnerung testen. [Cloudflare Static Assets](https://developers.cloudflare.com/workers/static-assets/) · [Web Push](https://developer.mozilla.org/en-US/docs/Web/API/Push_API)
+
+Der Cron-Trigger prüft die Warteschlange minütlich. Browser und Betriebssystem können die Anzeige verzögern. Ein Gerät plant bei geöffnetem Browser bis zu sieben Tage im Voraus. Es übermittelt nur die Push-Adresse und geplante Benachrichtigungen. Mit neutralem Sperrbildschirmtext werden keine Aufgaben- oder Routinentitel gesendet. Abschalten oder Löschen entfernt geplante Mitteilungen bei einer erfolgreichen Verbindung. Aufgaben und Journal bleiben im jeweiligen Browserprofil und auf der jeweiligen Origin gespeichert.
 
 ## Google Pixel installieren
 

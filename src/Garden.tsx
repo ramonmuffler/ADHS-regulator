@@ -4,7 +4,7 @@ import { useAudioPlayer } from 'expo-audio';
 import { useApp } from './context';
 import { CarrotArt, CarrotBundleArt, FlowerArt } from './GardenArt';
 import { feedCarrot, gardenProgress } from './garden-progress';
-import { Goat, goatBackdrops } from './Goat';
+import { Goat, goatBackdrops, type GoatMood } from './Goat';
 import { InfoButton } from './Help';
 import type { Day, Settings } from './model';
 import { useReducedMotion } from './motion';
@@ -28,12 +28,13 @@ export function GoatSpeech({ settings, verse, title, onGoatPress }: {
   settings: Settings; verse?: Verse; title: string; onGoatPress?: () => void;
 }) {
   const { width, fontScale } = useWindowDimensions();
+  const [curious, setCurious] = useState(false);
   const stacked = width < 300 || fontScale > 1.2 || settings.font !== 'normal';
-  const goat = <Goat settings={settings} scene size={stacked ? 116 : width < 360 ? 78 : 98} decorative />;
+  const goat = <Goat settings={settings} scene animate mood={curious ? 'curious' : 'relaxed'} size={stacked ? 116 : width < 360 ? 78 : 98} decorative />;
   return (
     <View style={[local.conversation, stacked && local.stackedConversation]}>
       {onGoatPress ? <Pressable accessibilityRole="button" accessibilityLabel={`${settings.goatName} gross ansehen und Wiese öffnen`}
-        onPress={onGoatPress} style={({ pressed }) => [local.homeGoat, pressed && styles.pressed]}>{goat}</Pressable>
+        onPress={onGoatPress} onHoverIn={() => setCurious(true)} onHoverOut={() => setCurious(false)} style={({ pressed }) => [local.homeGoat, pressed && styles.pressed]}>{goat}</Pressable>
         : <View style={local.homeGoat}>{goat}</View>}
       {verse ? <View style={[local.bubble, stacked && local.stackedBubble]}>
         <View style={[local.tail, stacked && local.stackedTail]} aria-hidden />
@@ -68,7 +69,7 @@ export function TodayFlower() {
   }, [done, drop, reduced, today]);
 
   const detail = archived ? 'Deine Blume ist auf der Wiese.'
-    : 'Hake mindestens vier Aufgaben und alles ab, was du dir für heute vorgenommen hast. Auch die Inbox zählt.';
+    : 'Hake drei Aufgaben ab. Auch die Inbox zählt.';
   return <Card tint="butter" style={local.flowerCard}>
     <View style={styles.between}>
       <View style={local.flowerArt}>
@@ -142,7 +143,7 @@ export function MeadowScreen() {
   const busy = phase !== 'ready';
   const fed = !!snack && phase !== 'flying';
   return <Screen title={`Wiese von ${settings.goatName}`} scrollRef={scroll} right={<InfoButton topic="meadow" />}>
-    <MeadowScene settings={settings} flowers={flowers} chewing={phase === 'chewing'}>
+    <MeadowScene settings={settings} flowers={flowers} chewing={phase === 'chewing'} mood={phase === 'flying' ? 'surprised' : phase === 'chewing' ? (snack === 'bundles' ? 'celebrating' : 'happy') : flowers.length ? 'proud' : 'relaxed'}>
       {phase === 'flying' && !reduced && <Animated.View pointerEvents="none" aria-hidden style={[local.flyingCarrot, {
         opacity: motion.interpolate({ inputRange: [0, .78, 1], outputRange: [1, 1, 0] }),
         transform: [
@@ -184,7 +185,7 @@ export function MeadowScreen() {
     </Card>
     <View style={styles.section}>
       <Text variant="label">{garden.blooms.length === 1 ? '1 Tagesblume auf deiner Wiese' : `${garden.blooms.length} Tagesblumen auf deiner Wiese`}</Text>
-      {!garden.blooms.length && <Text tone="muted" variant="small">Deine erste Blume wächst auf dieser Wiese, wenn du mindestens vier Aufgaben und alles für heute Geplante erledigt hast.</Text>}
+      {!garden.blooms.length && <Text tone="muted" variant="small">Deine erste Blume wächst auf dieser Wiese, wenn du drei Aufgaben erledigt hast.</Text>}
       {lastPage > 0 && <View style={styles.wrap}>
         <Button tone="secondary" label="Neuere Blumen" disabled={page === 0} onPress={() => setPage(page - 1)} />
         <Button tone="secondary" label="Ältere Blumen" disabled={page === lastPage} onPress={() => setPage(page + 1)} />
@@ -196,7 +197,7 @@ export function MeadowScreen() {
   </Screen>;
 }
 
-function MeadowScene({ settings, flowers, children, chewing }: { settings: Settings; flowers: Day[]; children: ReactNode; chewing: boolean }) {
+function MeadowScene({ settings, flowers, children, chewing, mood }: { settings: Settings; flowers: Day[]; children: ReactNode; chewing: boolean; mood: GoatMood }) {
   return <View style={[local.meadow, { backgroundColor: goatBackdrops[settings.backdrop] }]}>
     <View aria-hidden pointerEvents="none" style={StyleSheet.absoluteFill}>
       <View style={local.sun} />
@@ -208,7 +209,7 @@ function MeadowScene({ settings, flowers, children, chewing }: { settings: Setti
         <FlowerArt day={day} ratio={1} size={index < 8 ? 24 : 19} />
       </View>)}
     </View>
-    <View style={local.meadowGoat}><Goat settings={settings} size={202} animate scene chewing={chewing} /></View>
+    <View style={local.meadowGoat}><Goat settings={settings} size={202} animate scene chewing={chewing} mood={mood} /></View>
     {children}
   </View>;
 }
@@ -219,7 +220,7 @@ const local = StyleSheet.create({
   conversation: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   stackedConversation: { flexDirection: 'column', alignItems: 'stretch' },
   homeGoat: { alignSelf: 'center', justifyContent: 'center', alignItems: 'center', minWidth: 48, minHeight: 48 },
-  bubble: { flex: 1, minWidth: 0, padding: 13, gap: 5, backgroundColor: colors.paper, borderRadius: 18 },
+  bubble: { flex: 1, minWidth: 0, padding: 13, gap: 5, backgroundColor: colors.paper, borderRadius: 8 },
   stackedBubble: { flex: 0 },
   tail: { position: 'absolute', backgroundColor: colors.paper, width: 17, height: 17, left: -7, top: '49%',
     transform: [{ rotate: '45deg' }] },
@@ -229,7 +230,7 @@ const local = StyleSheet.create({
   flowerArt: { width: 86, alignItems: 'center', justifyContent: 'center' },
   water: { position: 'absolute', right: -1, top: 19 },
   sprinkle: { position: 'absolute', right: -4, top: 0 },
-  meadow: { height: 277, borderRadius: 27, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
+  meadow: { height: 277, borderRadius: 10, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
   sun: { position: 'absolute', right: 26, top: 21, width: 59, height: 59, borderRadius: 50, backgroundColor: '#FFE394' },
   cloud: { position: 'absolute', left: '9%', top: 38, width: 74, height: 21, borderRadius: 17, backgroundColor: '#FFFFFFA6' },
   cloudRight: { left: '66%', top: 85, width: 65, height: 16 },

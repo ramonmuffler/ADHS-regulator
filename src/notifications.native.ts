@@ -41,7 +41,7 @@ export async function requestReminderPermission() {
 
 let pending = Promise.resolve();
 
-export function syncNotifications(reminders: Reminder[]): Promise<'ok' | 'denied'> {
+export function syncNotifications(reminders: Reminder[], _clear = false): Promise<'ok' | 'denied'> {
   const run = pending.then(async () => {
     const existing = (await Notifications.getAllScheduledNotificationsAsync())
       .filter((entry) => entry.content.data?.owner === owner);

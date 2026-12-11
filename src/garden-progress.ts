@@ -10,7 +10,7 @@ const flowerColors = [
   { petal: '#94D4BB', shadow: '#5AA788', center: '#FDF0A3' },
 ];
 
-export const minimumBloomTasks = 4;
+export const minimumBloomTasks = 3;
 
 export function flowerForDay(day: Day) {
   const ordinal = dayNumber(day);
@@ -27,8 +27,8 @@ export function gardenTasks(tasks: Task[], day: Day) {
 export function gardenProgress(tasks: Task[], day: Day) {
   const entries = gardenTasks(tasks, day);
   const done = entries.filter((task) => task.done).length;
-  const required = Math.max(minimumBloomTasks, entries.length);
-  return { done, total: entries.length, required, ratio: done / required };
+  const required = minimumBloomTasks;
+  return { done, total: entries.length, required, ratio: Math.min(1, done / required) };
 }
 
 export function creditTaskProgress(previous: Data, next: Data, day: Day): Data {
@@ -48,8 +48,8 @@ export function creditTaskProgress(previous: Data, next: Data, day: Day): Data {
     }
     return { ...task, completedOn: day };
   });
-  const { done, total } = gardenProgress(tasks, day);
-  const bloom = done >= minimumBloomTasks && done === total && !next.garden.blooms.includes(day)
+  const { done } = gardenProgress(tasks, day);
+  const bloom = done >= minimumBloomTasks && !next.garden.blooms.includes(day)
     && tasks.some((task) => task.kind === 'task' && task.completedOn === day);
   if (!bloom && !earned && tasks.every((task, index) => task === next.tasks[index])) return next;
   return {

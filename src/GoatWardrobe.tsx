@@ -47,6 +47,13 @@ export function GoatWardrobe({ outfit, size, accent, shade }: {
         {[.679, .728, .777].map((top) => <View key={top} style={shape(.319, top, .362, .024, accent, .012)} />)}
         <View style={[shape(.39, .64, .2, .063, '#D95D6F'), { transform: [{ rotate: '-12deg' }] }]} />
       </>;
+    case 'gardenApron':
+    case 'vest':
+      return <>
+        <View style={shape(.32, .64, .36, .22, outfit === 'vest' ? shade : accent, .08)} />
+        <View style={shape(.42, .73, .16, .082, outfit === 'vest' ? accent : '#FFF0B5', .035)} />
+        <View style={shape(.35, .65, .3, .025, '#FFF0B5', .015)} />
+      </>;
     case 'cardigan':
       return <>
         <View style={shape(.282, .622, .436, .218, accent, .066)} />

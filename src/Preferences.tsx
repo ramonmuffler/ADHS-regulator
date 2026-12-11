@@ -104,11 +104,16 @@ export function GoatPreferences({ settings, change, compact = false }: PrefProps
       { value: 'dungarees', label: 'Latzhose' }, { value: 'raincoat', label: 'Regenjacke' },
       { value: 'floral', label: 'Blumenkleid' }, { value: 'cape', label: 'Sternencape' },
       { value: 'pirate', label: 'Matrosenhemd' }, { value: 'cardigan', label: 'Strickjacke' },
+      { value: 'gardenApron', label: 'Gartenschürze' }, { value: 'vest', label: 'Wiesenweste' },
     ]} />
     <Text variant="label">Accessoire</Text>
     <Choices value={settings.accessory} onChange={(accessory) => change({ accessory })} options={[
       { value: 'none', label: 'Ohne Accessoire' }, { value: 'flower', label: 'Blume am Ohr' },
-      { value: 'crown', label: 'Blumenkranz' }, { value: 'glasses', label: 'Runde Brille' }, { value: 'beret', label: 'Béret' },
+      { value: 'crown', label: 'Blumenkranz' }, { value: 'glasses', label: 'Runde Brille' }, { value: 'beret', label: 'Béret' }, { value: 'butterfly', label: 'Schmetterling am Ohr' },
+    ]} />
+    <Text variant="label">Ausdruck</Text>
+    <Choices value={settings.goatExpression ?? 'bright'} onChange={(goatExpression) => change({ goatExpression })} options={[
+      { value: 'bright', label: 'Wach und neugierig' }, { value: 'sleepy', label: 'Verträumt' },
     ]} />
     <Text variant="label">Farbe für Kleidung und Accessoire</Text>
     <Choices value={settings.accent} onChange={(accent) => change({ accent })} options={[

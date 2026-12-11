@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { bundleIntervalMs, focusSubject, settleFocus } from './activity';
 import { useApp } from './context';
+import { SpringGarden } from './SpringGarden';
 import { useReducedMotion } from './motion';
-import { HelpScreen, InfoButton } from './Help';
+import { InfoButton } from './Help';
 import { award, focusCandidate, formatDay, id, pauseFocus, remainingMs, resumeFocus, toggleTaskDone, updateTask, type FocusSubject } from './model';
-import { Button, Card, Chip, ChoiceRow, Field, LinkCard, Message, Progress, Screen, Section, Text, colors, confirmAction, styles } from './ui';
+import { Button, Card, Chip, ChoiceRow, Field, LinkCard, Message, Progress, Screen, Section, Text, colors, styles } from './ui';
 
 const durations = [2, 5, 10, 15];
 const categories = [
@@ -130,7 +131,10 @@ export function FocusScreen() {
     </Card>;
 
   return <Screen title="Fokus" subtitle="Wähle, worauf du dich konzentrieren möchtest." right={<InfoButton topic="focus" />}>
-    {focus && <Card tint="dark" style={local.timerCard}>
+    {!focus && <SpringGarden day={today} reduced={reduced} />}
+    {focus && <View style={local.timerStage}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}><SpringGarden day={today} reduced={reduced} filled /></View>
+      <Card tint="dark" style={local.timerCard}>
       <Text variant="caption" tone="lavender">{expired ? 'ZEIT ABGELAUFEN' : ticking ? 'JETZT IM FOKUS' : 'PAUSIERT'}</Text>
       <Text variant="section" tone="paper">{task?.title ?? routine?.title ?? thought?.title ?? 'Freier Fokus'}</Text>
       {(step || routineStep) && <Text variant="small" tone="lavender">Nächster Schritt · {(step ?? routineStep)?.title}</Text>}
@@ -150,7 +154,8 @@ export function FocusScreen() {
           setSwitching(false);
         }} />
       </View>
-    </Card>}
+      </Card>
+    </View>}
     {needsAnswer && task && <Card tint="mint">
       <Text variant="section">Hast du «{task.title}» erledigt?</Text>
       <View style={styles.wrap}>
@@ -183,57 +188,28 @@ export function FocusScreen() {
       <Message>Je fünf aktive Fokusminuten gibt es ein Bündel. Kurze Sitzungen zählen zusammen.</Message>
     </Card>
 
-    <Section title="Gedanken für später">
+    <Section title="Gedanken für später" action={<Button label="Journal" icon="book-open" tone="quiet" onPress={() => open({ name: 'journal' })} />}>
       <Card tint="sky">
         <Field label="Neuer Gedanke" placeholder="Was möchtest du später anschauen?" value={parking}
           onChangeText={setParking} maxLength={200} returnKeyType="done" onSubmitEditing={park} />
         <Button tone="secondary" label="Gedanken parken" icon="bookmark" onPress={park} disabled={!parking.trim()} />
       </Card>
       {parked.map((entry) => <LinkCard key={entry.id} tint="sky" icon="bookmark" title={entry.title}
-        detail={entry.note ? 'Mit Notiz' : 'Für später'} onPress={() => open({ name: 'thought', id: entry.id })} />)}
+        detail={(entry.blocks?.length || entry.note) ? 'Mit Notiz' : 'Für später'} onPress={() => open({ name: 'thought', id: entry.id })} />)}
     </Section>
     <Section title="Nachgedacht">
       {reviewed.length ? reviewed.map((entry) => <LinkCard key={entry.id} tint="mint" icon="check" title={entry.title}
-        detail={`${formatDay(entry.focusedOn!, { day: 'numeric', month: 'short', year: 'numeric' })} · ${entry.focusSessions?.length ?? 1}× Fokus${entry.note ? ' · Mit Notiz' : ''}`}
+        detail={`${formatDay(entry.focusedOn!, { day: 'numeric', month: 'short', year: 'numeric' })} · ${entry.focusSessions?.length ?? 1}× Fokus${(entry.blocks?.length || entry.note) ? ' · Mit Notiz' : ''}`}
         onPress={() => open({ name: 'thought', id: entry.id })} />) : <Message>Hier findest du Gedanken wieder, für die du dir Fokuszeit genommen hast.</Message>}
     </Section>
   </Screen>;
 }
 
-export function ThoughtScreen({ thoughtId }: { thoughtId: string }) {
-  const { data, update, toast, back, startFocus } = useApp();
-  const thought = data.parking.find((entry) => entry.id === thoughtId);
-  const [note, setNote] = useState(thought?.note ?? '');
-  if (!thought) return <HelpScreen topic="focus" />;
-  const active = data.focus && !data.focus.finished ? focusSubject(data.focus) : null;
-  const inFocus = active?.kind === 'thought' && active.id === thoughtId;
-
-  function save(next: string) {
-    update((state) => ({ ...state, parking: state.parking.map((item) => item.id === thoughtId ? { ...item, note: next.trim() } : item) }));
-  }
-
-  return <Screen title="Gedanke" right={<InfoButton topic="focus" />}>
-    <Card tint="sky"><Text variant="section">{thought.title}</Text>
-      <Message>{thought.focusedOn ? `Zuletzt nachgedacht am ${formatDay(thought.focusedOn)}` : 'Für später geparkt'}</Message>
-      {!!thought.focusSessions?.length && <Text variant="small">{thought.focusSessions.length} Fokuszeiten zu diesem Gedanken</Text>}
-    </Card>
-    <Field label="Meine Notiz" optional multiline maxLength={3000} value={note} onChangeText={(next) => { setNote(next); save(next); }}
-      placeholder="Was ist dir dazu eingefallen?" />
-    <Button label="Notiz speichern" icon="check" onPress={() => { save(note); toast('Notiz gespeichert.'); back(); }} />
-    {!inFocus && <>
-      <Button label="2 Minuten darüber nachdenken" icon="play" tone="secondary" onPress={() => startFocus({ kind: 'thought', id: thoughtId })} />
-      <Button label="Gedanken löschen" tone="quiet" onPress={() => confirmAction('Gedanken löschen?', 'Die Notiz wird ebenfalls gelöscht.', 'Löschen', () => {
-        update((state) => ({ ...state, parking: state.parking.filter((entry) => entry.id !== thoughtId) }));
-        back();
-      })} />
-    </>}
-  </Screen>;
-}
-
 const local = StyleSheet.create({
-  timerCard: { padding: 18, gap: 12 },
+  timerStage: { paddingTop: 109, paddingBottom: 20, paddingHorizontal: 14, alignItems: 'center', overflow: 'hidden', borderRadius: 10 },
+  timerCard: { padding: 18, gap: 12, width: '100%', maxWidth: 480 },
   scrim: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#34254177' },
   sheet: { maxHeight: '88%', width: '100%', maxWidth: 620, alignSelf: 'center', backgroundColor: colors.bg,
-    borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 16, gap: 8 },
+    borderTopLeftRadius: 12, borderTopRightRadius: 12, padding: 16, gap: 8 },
   sheetContent: { flexGrow: 0, flexShrink: 1 },
 });

@@ -118,7 +118,7 @@ export function CalendarScreen() {
 const local = StyleSheet.create({
   center: { textAlign: 'center' },
   header: { padding: 7 },
-  calendar: { paddingVertical: 6, borderRadius: 17, backgroundColor: colors.paper, borderColor: colors.stroke, borderWidth: 1 },
+  calendar: { paddingVertical: 6, borderRadius: 8, backgroundColor: colors.paper, borderColor: colors.stroke, borderWidth: 1 },
   week: { flexDirection: 'row', alignItems: 'center' },
   column: { flexGrow: 1, flexBasis: 0, minWidth: 0, textAlign: 'center', alignItems: 'center', justifyContent: 'center' },
   cell: { borderRadius: 10, minHeight: 44, paddingVertical: 3 },

@@ -15,3 +15,5 @@ ios/
 *.ipa
 credentials.json
 *.log
+.wrangler/
+.dev.vars*

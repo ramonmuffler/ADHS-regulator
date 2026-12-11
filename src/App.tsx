@@ -6,7 +6,8 @@ import { AppStateContext, type AppContext, type ReminderStatus, type Route } fro
 import { settleFocus } from './activity';
 import { CalendarScreen } from './Calendar';
 import { CustomizeScreen } from './Customize';
-import { FocusScreen, ThoughtScreen } from './Focus';
+import { FocusScreen } from './Focus';
+import { JournalScreen, ThoughtScreen } from './Journal';
 import { MeadowScreen } from './Garden';
 import { HelpScreen } from './Help';
 import { award, dayOf, hasGap, id, isQuiet, newFocus, type FocusSubject, type Settings, type Tab } from './model';
@@ -51,6 +52,7 @@ function Main() {
   const onboarded = data?.onboarded;
   const route = stack.at(-1);
   const { width, fontScale } = useWindowDimensions();
+  const desktop = Platform.OS === "web" && width >= 1024 && !!onboarded;
   const stackedTabs = width < 300 || fontScale > 1.27 || data?.settings.font === 'xl'
     || (width < 360 && data?.settings.font === 'large');
 
@@ -111,7 +113,7 @@ function Main() {
     if (reminderPlan === null || !remindersSupported) return;
     let cancelled = false;
     const timer = setTimeout(() => {
-      void syncNotifications(JSON.parse(reminderPlan)).then(
+      void syncNotifications(JSON.parse(reminderPlan), enabled !== true).then(
         (status) => { if (!cancelled && enabled) setReminderStatus(status); },
         () => { if (!cancelled && enabled) setReminderStatus('error'); },
       );
@@ -171,7 +173,7 @@ function Main() {
   async function reset() {
     selectTab('today');
     setCalendarDay(null);
-    await Promise.all([clearData(), syncNotifications([]).catch(() => {})]);
+    await Promise.all([clearData(), syncNotifications([], true).catch(() => {})]);
     setReminderStatus(remindersSupported ? 'ok' : 'unsupported');
   }
 
@@ -198,6 +200,19 @@ function Main() {
   } : null;
   const ActiveTab = tabScreens[tab];
 
+  const navigation = <>
+          {onboarded && (desktop || !route) && <View style={[local.tabFrame, desktop && local.rail]}>
+            {desktop && <View style={local.railTitle}><Icon name="sun" size={24} /><Text variant="section">ADHS-Regulator</Text></View>}<View style={[local.tabs, stackedTabs && local.tabsWrap, desktop && local.railTabs]} accessibilityRole="tablist" accessibilityLabel="Hauptnavigation">
+            {tabs.map((item) => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label}
+              accessibilityState={{ selected: tab === item.id }} onPress={() => selectTab(item.id)}
+              style={({ pressed }) => [local.tab, stackedTabs ? local.tabWide : undefined, desktop && local.railTab, desktop && item.id === tab && local.railActive, pressed && styles.pressed]}>
+              <View style={[local.tabIcon, item.id === tab && local.tabActive]}><Icon name={item.icon}
+                color={item.id === tab ? colors.purple : colors.muted} size={19} /></View>
+              <Text variant="caption" tone={item.id === tab ? 'purple' : 'muted'} style={local.tabLabel}>{item.label}</Text>
+            </Pressable>)}
+          </View></View>}
+  </>;
+
   return <SafeAreaView style={local.safe}>
     <StatusBar barStyle="dark-content" />
     <KeyboardAvoidingView style={local.safe} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -208,6 +223,9 @@ function Main() {
         </> : <ActivityIndicator color={colors.purple} accessibilityLabel="Daten werden geladen" />}
       </View> : <AppStateContext.Provider value={context}>
         <AppearanceProvider value={data.settings}>
+          <View style={[local.workspace, desktop && local.workspaceWide]}>
+          {desktop && navigation}
+          <View style={local.mainPane}>
           {!onboarded && <View style={local.brand}><Icon name="sun" /><Text variant="label">ADHS-Regulator</Text></View>}
           {onboarded && route && <View style={local.back}><IconButton name="arrow-left" label="Zurück" onPress={back} /></View>}
           {saveError && <View style={local.error}>
@@ -222,15 +240,9 @@ function Main() {
               <Text variant="small" tone="paper">{flash}</Text>
             </View>}
           </View>
-          {onboarded && !route && <View style={local.tabFrame}><View style={[local.tabs, stackedTabs && local.tabsWrap]} accessibilityLabel="Hauptnavigation">
-            {tabs.map((item) => <Pressable key={item.id} accessibilityRole="tab" accessibilityLabel={item.label}
-              accessibilityState={{ selected: tab === item.id }} onPress={() => selectTab(item.id)}
-              style={({ pressed }) => [local.tab, stackedTabs ? local.tabWide : undefined, pressed && styles.pressed]}>
-              <View style={[local.tabIcon, item.id === tab && local.tabActive]}><Icon name={item.icon}
-                color={item.id === tab ? colors.purple : colors.muted} size={19} /></View>
-              <Text variant="caption" tone={item.id === tab ? 'purple' : 'muted'} style={local.tabLabel}>{item.label}</Text>
-            </Pressable>)}
-          </View></View>}
+          </View>
+          {!desktop && navigation}
+          </View>
         </AppearanceProvider>
       </AppStateContext.Provider>}
     </KeyboardAvoidingView>
@@ -239,7 +251,7 @@ function Main() {
 
 function renderRoute(route: Route) {
   switch (route.name) {
-    case 'task': return <TaskEditor key={route.id ?? route.kind ?? 'new'} taskId={route.id} kind={route.kind} initialDate={route.date} />;
+    case 'task': return <TaskEditor key={route.id ?? route.kind ?? 'new'} taskId={route.id} kind={route.kind} initialDate={route.date} thoughtId={route.thoughtId} />;
     case 'routine': return <RoutineDetails key={route.id} routineId={route.id} date={route.date} />;
     case 'routineEdit': return <RoutineEditor key={route.id ?? 'new'} routineId={route.id} />;
     case 'settings': return <SettingsScreen />;
@@ -250,6 +262,7 @@ function renderRoute(route: Route) {
     case 'customize': return <CustomizeScreen />;
     case 'help': return <HelpScreen topic={route.topic} />;
     case 'notices': return <NoticesScreen />;
+    case 'journal': return <JournalScreen />;
     case 'thought': return <ThoughtScreen key={route.id} thoughtId={route.id} />;
   }
 }
@@ -257,17 +270,25 @@ function renderRoute(route: Route) {
 const local = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   scene: { flex: 1 },
+  workspace: { flex: 1, minHeight: 0 },
+  workspaceWide: { flexDirection: 'row' },
+  mainPane: { flex: 1, minWidth: 0, minHeight: 0 },
+  rail: { width: 212, paddingHorizontal: 16, borderRightWidth: 1, borderRightColor: colors.stroke, borderTopWidth: 0 },
+  railTitle: { gap: 8, paddingTop: 34, paddingBottom: 34 },
+  railTabs: { flexDirection: 'column', gap: 6 },
+  railTab: { flexDirection: 'row', justifyContent: 'flex-start', flexGrow: 0, flexBasis: 'auto', paddingHorizontal: 8, gap: 8, borderRadius: 6 },
+  railActive: { backgroundColor: colors.mint },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20, gap: 12 },
-  brand: { ...styles.row, width: '100%', maxWidth: 620, alignSelf: 'center', paddingHorizontal: 19, paddingTop: 13 },
-  back: { paddingHorizontal: 18, paddingTop: 8, width: '100%', maxWidth: 620, alignSelf: 'center' },
+  brand: { ...styles.row, width: '100%', maxWidth: 780, alignSelf: 'center', paddingHorizontal: 19, paddingTop: 13 },
+  back: { paddingHorizontal: 18, paddingTop: 8, width: '100%', maxWidth: 780, alignSelf: 'center' },
   error: { paddingHorizontal: 18, paddingVertical: 9, gap: 8, backgroundColor: colors.peach },
   tabFrame: { borderTopWidth: 1, borderTopColor: colors.stroke, backgroundColor: colors.paper, paddingHorizontal: 4 },
-  tabs: { flexDirection: 'row', width: '100%', maxWidth: 620, alignSelf: 'center', paddingTop: 4, paddingBottom: 3 },
+  tabs: { flexDirection: 'row', width: '100%', maxWidth: 780, alignSelf: 'center', paddingTop: 4, paddingBottom: 3 },
   tabsWrap: { flexWrap: 'wrap' },
   tab: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 56, paddingHorizontal: 1, paddingTop: 3, paddingBottom: 4,
     alignItems: 'center', gap: 2 },
   tabWide: { flexBasis: '33.3%', flexGrow: 0 },
-  tabIcon: { height: 27, width: 42, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tabIcon: { height: 27, width: 42, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   tabActive: { backgroundColor: colors.lavender },
   tabLabel: { letterSpacing: 0, textAlign: 'center' },
   toast: { position: 'absolute', bottom: 12, left: 20, right: 20, maxWidth: 580, alignSelf: 'center', borderRadius: 15,
